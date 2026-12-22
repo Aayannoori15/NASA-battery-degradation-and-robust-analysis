@@ -55,7 +55,7 @@ for k in range(5):
             # Out-of-fold soft labels: neither teacher nor control labels a cell it was fitted on.
             h = [fit[::2], fit[1::2]]; to, so, sr = {}, {}, {}
             for a, b in [(0, 1), (1, 0)]:
-                Ta = train_teacher(cells, bank, h[a], val, seed=seed + 50); q = train = fit_lgb(X(h[a]), lab(h[a]), Xv, yv, seed=seed)
+                Ta = train_teacher(cells, bank, h[a], val, seed=seed + 50); q = fit_lgb(X(h[a]), lab(h[a]), Xv, yv, seed=seed)
                 ra = lab(h[a], "rul") / 1000; oa = np.isfinite(ra); qr = fit_lgb(X(h[a])[oa], ra[oa], Xv[okv], rv[okv], seed=seed) if rd else None
                 for i in h[b]:
                     to[i] = soh(Ta, bank, cells, [i])[0]; so[i] = q.predict(X([i])); sr[i] = qr.predict(X([i])) if qr else None

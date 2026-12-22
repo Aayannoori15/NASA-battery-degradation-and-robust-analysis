@@ -33,3 +33,13 @@ Full setting; teacher against student; distilled against self-trained; component
 
 ## Evaluation-leakage check
 Compare training-set scaling with whole-life scaling of each test cell (the released benchmark loader) under identical splits and models.
+
+## Added after the first seed was seen (exploratory)
+- Label budgets of 16 and 32 cells, to locate where any benefit of distillation ends.
+- Error by chemistry in TJU, where the seed-0 benefit was largest.
+- After the one-repeat ablation: the no-physics teacher in all three repeats, and a teacher whose physics terms see labelled cells only.
+- NASA with measured current replaced by 2 A, after the teacher failed on B0007.
+- After peer review: monotone LightGBM, a plain MLP teacher with and without physics terms, and a non-physics consistency loss on unlabelled cells.
+
+## Changes to the setup after this plan was first committed (f2e9e10), before any teacher or student had been scored on test cells
+- History: 32 steps four cycles apart became 16 steps eight apart (same span). Training: 600 steps with batch 192 became 500 with batch 128. Physics pairs: 64 became 32 per step. Reason: one timing run (which printed one validation error) showed the original would take too long on two CPU cores.

@@ -1,0 +1,8 @@
+# Versions used for the reported results are in environment.txt
+numpy
+pandas
+scipy
+scikit-learn
+torch
+lightgbm
+matplotlib

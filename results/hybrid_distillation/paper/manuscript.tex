@@ -1,0 +1,261 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}\usepackage[utf8]{inputenc}\usepackage{lmodern}
+\usepackage[margin=2.5cm]{geometry}\usepackage{amsmath,graphicx,booktabs,microtype,setspace}
+\usepackage[numbers,sort&compress]{natbib}\usepackage[hidelinks]{hyperref}\usepackage{caption}
+\captionsetup{font=small,labelfont=bf}\graphicspath{{figures/}}
+\newcommand{\pp}{\,pp}\newcommand{\ci}[2]{95\% interval $#1$ to $#2$}
+\title{When does a deep teacher help battery health estimation? Scarce labels, unlabelled cells and two evaluation traps}
+\author{Aayan Noori \and Prahladh Alarpati \and Swastik Mukherjee\\[4pt]\small SRM Institute of Science and Technology, India}
+\date{Draft of 22 December 2026. Not yet submitted or peer reviewed.}
+\begin{document}\maketitle\onehalfspacing
+
+\begin{abstract}
+Deep sequence models are widely proposed for estimating battery state of health (SOH), while onboard systems favour small models. Knowledge distillation could join the two. We distilled a physics-guided CNN--BiLSTM--Transformer into LightGBM and compared it with the same LightGBM trained on true labels, using 387 cells from four public datasets and cell-level cross-validation. With eight labelled cells per dataset, distillation reduced mean absolute SOH error from 1.83 to 1.55 percentage points (pp), a difference of $-0.27$\pp{} (95\% interval $-0.43$ to $-0.14$ over training runs). The gain fell below 0.1\pp{} at 32 labelled cells, and with all cells labelled distillation increased error by 0.12\pp. Controls located the source of the gain: training the teacher on unlabelled cells. A generic consistency loss worked nearly as well as physics terms, and a plain perceptron nearly as well as the hybrid network, whereas LightGBM labelling those cells itself gained nothing. Two evaluation traps emerged. Scaling each test cell by its whole recorded life, as in a public benchmark's released code, reveals the fraction of life elapsed; adding only that quantity to properly scaled features cut average error by 36\%. On four NASA cells, a 1\% shift in nominally constant current was associated with a 17.8\pp{} teacher error on one cell. Nominal 90\% dropout intervals covered 30--53\% of cycles; conformal calibration restored average coverage. A deep teacher is worthwhile when labelled cells are scarce and unlabelled cells available, but not because of elaborate architecture.
+\end{abstract}
+\noindent\textbf{Keywords:} lithium-ion battery; state of health; knowledge distillation; gradient boosting; data leakage; uncertainty calibration
+
+\section{Introduction}
+The state of health (SOH) of a lithium-ion cell, its present capacity relative to its rated capacity, governs range, warranty and safe operation. Measuring it requires a controlled full discharge, which a vehicle rarely performs. Estimators therefore infer SOH from signals that are available in use, such as segments of the charging curve.
+
+Two lines of work have developed in parallel. One builds increasingly elaborate networks. Convolutional and bidirectional recurrent layers have been combined for remaining useful life (RUL) \cite{gao2022hybrid} and, with attention, for SOH \cite{tian2022stateofhealth}. Transformers have been added to such hybrids \cite{zeng2025cnntransformerlstmbased,han2025research,wei2026early}, and physical constraints have been introduced through the loss function \cite{wang2024physicsinformed,zhan2025integrating,wang2026generalizable,ganji2026physicsinformed}. The other line seeks models small enough for a battery management system (BMS). Gradient-boosted trees are attractive here: a recent leave-one-battery-out study on NASA cells reported a LightGBM model of about 111\,kB \cite{le2026charging}. On medium-sized tabular data in general, tree ensembles remain hard to beat \cite{grinsztajn2022trees}.
+
+Knowledge distillation \cite{bucila2006compression,hinton2015distilling} offers to connect the two by training a small student on the outputs of a large teacher. In battery work it has been used to compress a Transformer into a convolutional network \cite{xie2024knowledge}, a bidirectional recurrent network into a smaller one \cite{qin2026dynamic}, several teachers into one lightweight network \cite{choi2026multiteacher}, and, in a preprint, a liquid network into a 94\,kB model running on a microcontroller \cite{kannan2026smaller}. Distillation from neural teachers into tree ensembles has been demonstrated elsewhere \cite{acharya2025distilling}. In web and Crossref searches to December 2026 we found no published battery study that distils a neural sequence model into gradient-boosted trees; Scopus and IEEE Xplore were not searched.
+
+Two comparisons decide whether distillation is useful. One is with the \emph{same} student trained directly on the available labels. The other is a control for data: when a teacher labels additional cells, the student sees more inputs, and any gain may come from those inputs and not from the teacher. In the battery distillation studies we could examine in full \cite{xie2024knowledge,kannan2026smaller}, we did not find both.
+
+Learning from cells without capacity measurements is itself an established aim. Semi-supervised SOH estimation has used pseudo-capacities propagated between similar samples \cite{tian2023fewer} and large volumes of unlabelled field data \cite{hadzalic2025field}. We ask what a distilled teacher adds in that setting.
+
+Evaluation is a further concern. Cycles from one cell are near-duplicates, so random splits flatter a model; on NASA cells, error roughly doubled when whole cells were held out \cite{le2026charging}. Leakage of this and subtler kinds is a general problem in applied machine learning \cite{kapoor2023leakage}, has been examined for battery lifetime features \cite{geslin2023features}, and has motivated leakage-resistant protocols for RUL \cite{zhu2026leakageresistant}.
+
+This paper asks: \emph{does distilling a physics-guided deep model into LightGBM lower SOH error on unseen cells, compared with training the same LightGBM directly?} Our contributions are:
+\begin{enumerate}\setlength\itemsep{0pt}
+\item a controlled test of distillation on 387 cells under scarce and full labels;
+\item controls that trace the gain to unlabelled cells, and not specifically to physics or to the network's architecture;
+\item an isolated measurement of a leakage route in a public benchmark's preprocessing;
+\item a documented failure on NASA data linked to a small shift in a nominally constant channel; and
+\item a comparison of dropout, ensemble and conformal intervals at the level of cells.
+\end{enumerate}
+
+\section{Data}
+\subsection{Benchmark of 387 cells}
+We used the processed data released with Wang et al.\ \cite{wang2024physicsinformed}: 310{,}705 cycles from 387 cells in four datasets (Table~\ref{tab:data}). Each cycle has 16 features computed near the end of charge: eight statistics of the voltage curve and eight of the current curve. They include the charge and time in the constant-current and constant-voltage segments. The release contains neither raw curves nor temperature. SOH is capacity divided by rated capacity. We repaired non-finite feature values from neighbouring cycles of the same cell, removed no cycles, and used up to 200 evenly spaced cycles per cell from cycle 11 onward for training and testing.
+
+\begin{table}[t]\centering\small
+\caption{Datasets. Conditions as reported in \cite{wang2024physicsinformed}; cycle counts from the released files.}\label{tab:data}
+\begin{tabular}{llrrll}\toprule
+Dataset & Chemistry & Cells & Cycles & Rated capacity & Source\\\midrule
+XJTU & NCM & 55 & 23{,}297 & 2.0\,Ah & \cite{wang2024physicsinformed}\\
+TJU & NCA, NCM, NCM/NCA blend & 130 & 57{,}465 & 3.5, 3.5, 2.5\,Ah & \cite{zhu2022relaxation}\\
+MIT & LFP & 125 & 85{,}577 & 1.1\,Ah & \cite{severson2019datadriven}\\
+HUST & LFP & 77 & 144{,}366 & 1.1\,Ah & \cite{ma2022transfer}\\
+NASA & LCO \cite{le2026charging} & 4 & 636 & 2.0\,Ah & \cite{saha2007battery}\\\bottomrule
+\end{tabular}\end{table}
+
+\subsection{NASA cells}
+Cells B0005, B0006, B0007 and B0018 \cite{saha2007battery} provide a small-data test with raw signals. The available files hold discharge cycles only, so charging curves could not be used. We took voltage, current and temperature from the first 600\,s of each 2\,A discharge and derived $\mathrm{d}Q/\mathrm{d}V$ from smoothed voltage. Longer windows were avoided because discharge duration at constant current is almost identical to the capacity label.
+
+\section{Methods}
+\subsection{Teacher}
+The teacher (Fig.~\ref{fig:design}) receives 16 time steps spaced eight cycles apart, ending at the current cycle, and therefore spans the preceding 120 cycles. No future cycle is used. Each step contains the 16 features, their change from the cell's first ten cycles, the cycle number and, for TJU, the cathode type. A linear projection to 48 channels is followed by two one-dimensional convolutions, a bidirectional LSTM \cite{hochreiter1997lstm} and one Transformer encoder layer \cite{vaswani2017attention}, each with a residual connection. A small head outputs SOH and RUL. The model has 54{,}578 parameters. It was trained for 500 steps of 128 cycles with AdamW (peak learning rate 0.002, weight decay 0.001, dropout 0.1), keeping the checkpoint with the lowest validation error.
+
+The NASA version differs. A convolutional encoder first compresses each raw 600\,s curve into one step, the model covers the last 12 cycles, and it predicts SOH only (26{,}625 parameters). Changes are measured from the first three cycles, the physics gap is 20 cycles, and training runs for 300 steps without early stopping because no cell can be spared for validation. NASA students use the 15 engineered features, their change and trailing mean, and 150 trees.
+
+\begin{figure}[t]\centering\includegraphics[width=\linewidth]{fig1_design}
+\caption{Study design. The student is trained on true labels alone (direct) or also on teacher labels for unlabelled cells (distilled, dashed). In the self-trained control, a LightGBM model provides those labels instead.}\label{fig:design}\end{figure}
+
+\subsection{Physics terms}
+Let $\hat s_t$ and $\hat r_t$ be predicted SOH and RUL at cycle $t$, and $k=40$ cycles. The loss is
+\begin{equation}
+\mathcal L=\mathcal L_{\mathrm{SOH}}+0.5\,\mathcal L_{\mathrm{RUL}}+0.2\,\bigl\langle\max(0,\hat s_{t+k}-\hat s_t)\bigr\rangle+0.2\,\bigl\langle\lvert \hat r_t-\hat r_{t+k}-k\rvert\bigr\rangle ,
+\end{equation}
+with smooth absolute-error data terms and scaled units. The third term discourages a rising SOH trend. It acts across 40 cycles and not between neighbours because short capacity recovery is real: in the four NASA cells, 16--28\% of consecutive steps rise. Even at 40 cycles the constraint is an approximation, hence its small weight. The fourth states that RUL must fall by the number of elapsed cycles; it is used only where RUL labels exist. Neither term needs a label at the evaluated cycle, so both can also use unlabelled cells. These are soft constraints on degradation behaviour, not an electrochemical model, and we therefore call the teacher physics-guided.
+
+\subsection{Student and controls}
+The student is LightGBM \cite{ke2017lightgbm} with at most 300 trees of 15 leaves, a learning rate of 0.05 and early stopping. Its 68 inputs summarise the same history as the teacher's: current features, change from the first ten cycles, trailing 32-cycle mean, change over 120 cycles, cycle number and cathode type. One configuration was used throughout and was not tuned. We compared:
+\begin{description}\setlength\itemsep{0pt}
+\item[Direct:] trained on true labels.
+\item[Distilled:] trained on true labels and teacher outputs.
+\item[Self-trained:] identical to distilled, but the extra labels come from a LightGBM model.
+\end{description}
+Ridge regression on the same inputs and the training mean served as references. For RUL, a countdown (mean training life minus elapsed cycles) was added.
+
+\subsection{Label settings}
+In the \emph{scarce} setting, eight cells per dataset were labelled (six for fitting, two for early stopping) and the remaining training cells had features only. The teacher labelled those cells, and these labels entered the student's loss with weight 0.5. In the \emph{full} setting, all training cells were labelled. The distilled target was the equal-weight mean of the true label and an out-of-fold teacher prediction, so no teacher labelled a cell on which it had been fitted. Weights were fixed in advance. All models in a setting shared feature scaling computed from training cells only; the scarce setting included the unlabelled ones.
+
+\subsection{Evaluation}
+We used five-fold cross-validation by cell within each dataset, stratified by batch, and three repeats that redrew the labelled cells. A further 15\% of cells in each fold were reserved for interval calibration. For NASA, one cell was held out at a time, with five repeats.
+
+The primary outcome, comparison and decision rule were fixed in a written plan (repository commit \texttt{f2e9e10}) before any teacher or student was trained. After that commit, and before any test-set result was seen, we coarsened the teacher's history from 32 steps of four cycles to 16 of eight, and shortened training from 600 steps of 192 to 500 of 128, because a timing run showed the original was too slow for our hardware. The primary outcome is the mean absolute SOH error per cell, averaged over repeats, then over cells, with equal weight for the four datasets. The primary comparison was distilled minus direct in the scarce setting. Differences below 0.1\pp{} were defined as negligible. Intervals are 95\% bootstrap intervals from 10{,}000 resamples of cells within datasets. Because test cells in a fold share one draw of labelled cells, we also resampled the 60 training runs; these wider intervals are the more cautious, although overlapping folds are not fully independent. No correction was made for multiple secondary comparisons. The label-budget, unlabelled-cell and NASA current analyses were added after initial results, some at the suggestion of reviewers of a draft, and are exploratory.
+
+RUL was scored on MIT and HUST, as cycles until smoothed SOH first reached 0.85 and 0.82 respectively; these limits were chosen because recordings end near them. Cells that never reached the limit were excluded (24 and 2 cells).
+
+\subsection{Controls for the source of the gain}
+In the scarce setting we varied how the teacher learned from unlabelled cells. The physics terms were applied to all cells, to labelled cells only, or omitted. In a non-physics alternative they were replaced by a consistency loss, which asks only that predictions for the same input under two draws of Gaussian noise (SD 0.1 in scaled units) agree. To test architecture, a multilayer perceptron with no sequence layers replaced the hybrid network, with and without the physics terms. Finally, LightGBM's own monotone constraint on cycle number was applied to the direct student. All used three repeats and one untuned setting.
+
+\subsection{Uncertainty}
+We compared nominal 90\% intervals from Monte Carlo dropout \cite{gal2016dropout} (20 passes) and split conformal prediction \cite{angelopoulos2023conformal}. In the full setting we also formed a three-member ensemble in the spirit of \cite{lakshminarayanan2017ensembles} from the three repeats, whose members differ in initialisation and in the split of training and validation cells. It is not reported for scarce labels, where members would have used different labelled cells. Cycles within a cell are not exchangeable, so pooling them voids the usual guarantee \cite{dunn2023hierarchical,lee2023hierarchical}. We therefore calibrated conformal intervals both on pooled cycles and by cell; the latter uses the 90th percentile of absolute error in each calibration cell as a single score. Calibration used 8--20 further labelled cells per fold, in addition to the label budget.
+
+\subsection{Evaluation-leakage test}
+The released benchmark loader (commit \texttt{cc3cc50}) scales every feature, and the cycle index, to $[-1,1]$ using the minimum and maximum of the \emph{same cell's entire recorded life}, for test cells too. The main text of \cite{wang2024physicsinformed} reports the scaling range but not this scope; we did not examine its supplement. A scaled cycle index equals the fraction of recorded life elapsed, which cannot be known during operation. We trained LightGBM and a multilayer perceptron on the 16 features and cycle index with identical splits under training-set scaling and whole-life scaling. Whole-life scaling changes two things at once, so we separated them: training-set scaling plus the life fraction isolates the leak, and whole-life scaling without the cycle index isolates per-cell feature scaling. The life fraction was also used alone. This tests the preprocessing, not the published model, whose results we did not reproduce.
+
+\subsection{Embedded size}
+The distilled students from the first scarce fold were exported to C with single-precision thresholds and compiled for an Arm Cortex-M4F (\texttt{-Os}). We report flash size only. Nothing was run on a microcontroller, so we make no claim about on-board latency or energy.
+
+\section{Results}
+\subsection{Distillation helps when labels are scarce}
+With eight labelled cells, distillation reduced SOH error from 1.83 to 1.55\pp{} (Table~\ref{tab:main}), a difference of $-0.27$\pp{} (\ci{-0.35}{-0.20} over cells; $-0.43$ to $-0.14$ over training runs). The average effect exceeded the negligible threshold and appeared in all three repeats ($-0.27$, $-0.31$, $-0.24$\pp). It favoured 66\% of cells. Large errors shrank too: the 95th percentile of cycle error fell from 7.2 to 5.6\pp{} in TJU and from 9.2 to 7.7\pp{} in HUST. The size varied by dataset (Fig.~\ref{fig:paired}): largest in TJU ($-0.47$\pp) and smallest in MIT ($-0.10$\pp). The gain depended on which cells were labelled. By repeat it was $-0.97$, $-0.21$ and $-0.22$\pp{} in TJU, $-0.16$, $-0.74$ and $-0.19$ in HUST, $0.00$, $-0.22$ and $-0.25$ in XJTU, and $+0.04$, $-0.06$ and $-0.28$ in MIT. Under run-level resampling only TJU was individually clear of zero.
+
+The self-trained control used the same additional cells and gained nothing ($-0.01$\pp, \ci{-0.02}{0.00}). Extra inputs alone therefore do not explain the gain. The student matched its teacher (1.55 against 1.54\pp).
+
+\begin{table}[t]\centering\small
+\caption{Mean absolute SOH error on unseen cells (pp), averaged over three repeats. ``Mean'' weights the four datasets equally.}\label{tab:main}
+\begin{tabular}{llrrrrrl}\toprule
+Labels & Model & XJTU & TJU & MIT & HUST & Mean & 95\% interval\\\midrule
+8 cells & Teacher & 1.58 & 1.91 & 0.54 & 2.12 & 1.54 & 1.45--1.63\\
+ & LightGBM, distilled & 1.56 & 1.89 & 0.52 & 2.24 & 1.55 & 1.47--1.64\\
+ & LightGBM, self-trained & 1.73 & 2.35 & 0.62 & 2.57 & 1.82 & 1.72--1.92\\
+ & LightGBM, direct & 1.71 & 2.36 & 0.63 & 2.60 & 1.83 & 1.72--1.93\\
+ & Ridge regression & 5.65 & 6.36 & 0.56 & 4.31 & 4.22 & 3.57--5.09\\
+ & Training mean & 3.55 & 4.92 & 2.81 & 6.59 & 4.46 & 4.39--4.54\\
+\midrule
+All & Teacher & 0.92 & 0.70 & 0.23 & 1.25 & 0.78 & 0.72--0.83\\
+ & LightGBM, distilled & 1.11 & 0.83 & 0.24 & 1.40 & 0.90 & 0.83--0.96\\
+ & LightGBM, self-trained & 1.10 & 0.80 & 0.25 & 1.42 & 0.89 & 0.83--0.96\\
+ & LightGBM, direct & 0.97 & 0.67 & 0.21 & 1.27 & 0.78 & 0.72--0.84\\
+ & Ridge regression & 3.93 & 0.97 & 0.33 & 1.72 & 1.74 & 1.08--2.93\\
+ & Training mean & 3.54 & 4.73 & 2.80 & 6.57 & 4.41 & 4.33--4.49\\
+\bottomrule\end{tabular}\end{table}
+
+\begin{figure}[t]\centering\includegraphics[width=\linewidth]{fig2_paired}
+\caption{Difference in SOH error from direct LightGBM. Points left of zero are better. Bars are 95\% bootstrap intervals over 387 cells (55, 130, 125 and 77 by dataset).}\label{fig:paired}\end{figure}
+
+\subsection{Distillation harms when labels are plentiful}
+With all training cells labelled, distillation \emph{raised} error by 0.12\pp{} (\ci{0.09}{0.14}), a small but consistent loss in every dataset. Self-training did the same ($+0.11$\pp). The likely reason is that out-of-fold labels come from models fitted to half of the training cells, so averaging them with true labels adds error. The result applies to this recipe; a smaller weight on teacher labels might avoid the loss. The teacher itself was no better than direct LightGBM ($0.00$\pp, \ci{-0.05}{0.04}).
+
+The benefit shrinks steadily as labels are added (Fig.~\ref{fig:budget}). With 16 labelled cells it was $-0.17$\pp{} (\ci{-0.23}{-0.12}). With 32 it was $-0.04$\pp{} (\ci{-0.07}{-0.02}), below the threshold we had defined as negligible. The number of unlabelled cells falls at the same time (in XJTU, from 28 to 4), so label supply and unlabelled supply are not separated here.
+
+\begin{figure}[t]\centering\includegraphics[width=\linewidth]{fig3_budget}
+\caption{Exploratory: SOH error against the number of labelled cells. Of these, two cells (budget 8), four (16) or eight (32) were used for early stopping. Vertical scales differ between panels.}\label{fig:budget}\end{figure}
+
+\subsection{The gain comes from unlabelled cells}
+Teachers that learned from unlabelled cells helped; teachers that did not helped little or not at all (Table~\ref{tab:src}). When the physics terms saw labelled cells only, the student's gain fell from 0.27 to 0.10\pp, and without them to 0.07\pp. In both cases the run-level interval included zero. The share of the gain lost by withholding unlabelled cells was 62\%, but its run-level interval was wide (32--134\%).
+
+This benefit is not specific to physics. A consistency loss with no battery knowledge gave a student error of 1.59\pp, against 1.55\pp{} with physics; the difference of 0.03\pp{} was negligible by our threshold. Nor is it specific to the hybrid network. A multilayer perceptron with the physics terms gave 1.62\pp, a run-level difference of 0.07\pp{} (\ci{-0.01}{0.15}). The perceptron without unlabelled cells gave no gain at all (1.89\pp). The monotone constraint built into LightGBM had no effect, probably because it constrains the response to cycle number and cannot use unlabelled cells.
+
+\begin{table}[t]\centering\small
+\caption{Where the gain comes from, eight labelled cells, three repeats. The last two columns compare the LightGBM student with direct training (1.83\pp); intervals are 95\%, over training runs. MLP, multilayer perceptron. Exploratory.}\label{tab:src}
+\setlength{\tabcolsep}{4pt}\begin{tabular}{lrrrl}\toprule
+Teacher and its loss & Teacher (pp) & Student (pp) & Difference & Interval\\\midrule
+Hybrid, physics on all cells & 1.54 & 1.55 & $-0.27$ & $-0.43$ to $-0.14$\\
+Hybrid, consistency loss on all cells & 1.56 & 1.59 & $-0.24$ & $-0.38$ to $-0.11$\\
+MLP, physics on all cells & 1.63 & 1.62 & $-0.21$ & $-0.38$ to $-0.05$\\
+\midrule
+Hybrid, physics on labelled cells only & 1.70 & 1.72 & $-0.10$ & $-0.27$ to $0.05$\\
+Hybrid, labels only & 1.72 & 1.75 & $-0.07$ & $-0.25$ to $0.09$\\
+MLP, labels only & 1.90 & 1.89 & $+0.06$ & $-0.14$ to $0.25$\\
+\midrule
+None (self-trained LightGBM) & -- & 1.82 & $-0.01$ & $-0.03$ to $0.01$\\
+None (monotone LightGBM) & -- & 1.82 & $-0.00$ & $-0.02$ to $0.01$\\
+\bottomrule\end{tabular}\end{table}
+
+Removing single blocks agreed with this (Fig.~\ref{fig:abl}; one repeat). Without the BiLSTM or the Transformer, teacher error changed by at most 0.02\pp{} on average, with intervals that include zero. Without the CNN it fell slightly ($-0.07$\pp{} with scarce labels, $-0.03$\pp{} with full labels), and a CNN--GRU matched the complete teacher. With full labels the physics terms made no difference (0.00\pp).
+
+\begin{figure}[t]\centering\includegraphics[width=\linewidth]{fig4_ablation}
+\caption{Change in teacher SOH error when one part is removed or replaced (one repeat). Points right of zero mean that the removed part was useful. Bars are 95\% bootstrap intervals over cells.}\label{fig:abl}\end{figure}
+
+\subsection{Remaining useful life}
+RUL followed a similar pattern with less certainty. In the scarce setting, distillation reduced error from 213 to 200 cycles ($-14$ cycles, \ci{-26}{-2}); the gain came from HUST ($-30$) and not MIT ($+3$), and it was not separable from self-training ($-10$ cycles, \ci{-21}{1}). With full labels the change was $+5$ cycles (\ci{-0.5}{11}). Direct LightGBM with full labels (117 cycles) improved greatly on the countdown (264 cycles). Errors of this size remain large for maintenance planning. In one of 30 scarce runs on MIT and HUST no labelled validation cell reached the limit, so LightGBM has no RUL result there.
+
+\subsection{Whole-life scaling leaks the end of life}
+The leak was large once isolated (Table~\ref{tab:leak}). Adding only the life fraction to properly scaled features reduced LightGBM error from 0.90 to 0.58\pp{} on average ($-0.32$\pp, \ci{-0.37}{-0.28}), a cut of 36\% from information that no operating system could have. The effect was concentrated in HUST ($-0.95$\pp) and XJTU ($-0.29$\pp), and near zero in MIT and TJU. The recordings explain HUST: its cells are cycled until SOH reaches about 0.80, so knowing how far along the recording is nearly fixes the answer. There, the life fraction alone, with no sensor data, gave 0.85\pp{} against 1.62\pp{} for the features.
+
+The full protocol hides this. Scaling features by cell, without the cycle index, \emph{raised} error by 0.46\pp, because it removes the absolute levels that separate cells. The two effects nearly cancelled, so whole-life scaling looked harmless on average ($+0.07$\pp, \ci{-0.01}{0.15}) while reducing error by 0.86\pp{} on HUST and raising it by 0.86\pp{} on TJU. The perceptron showed the same pattern, except that its XJTU error did not change clearly under the full protocol ($-0.04$\pp, \ci{-0.22}{0.10}).
+
+\begin{table}[t]\centering\small
+\caption{SOH error (pp) under different test-cell scaling, all training cells labelled. Only the first row of each block is available during operation.}\label{tab:leak}
+\begin{tabular}{llrrrrr}\toprule
+Model & Inputs & XJTU & TJU & MIT & HUST & Mean\\\midrule
+LightGBM & Training-set scaling & 1.01 & 0.76 & 0.20 & 1.62 & 0.90\\
+ & Whole-life scaling & 0.79 & 1.62 & 0.72 & 0.75 & 0.97\\
+ & Training-set scaling, plus life fraction & 0.72 & 0.72 & 0.20 & 0.66 & 0.58\\
+ & Whole-life scaling, no cycle index & 1.10 & 1.65 & 0.73 & 1.96 & 1.36\\
+ & Life fraction alone, no sensor data & 1.04 & 3.05 & 1.18 & 0.85 & 1.53\\
+\midrule
+MLP & Training-set scaling & 0.96 & 0.75 & 0.19 & 1.39 & 0.82\\
+ & Whole-life scaling & 0.92 & 1.67 & 0.76 & 0.77 & 1.03\\
+ & Training-set scaling, plus life fraction & 0.76 & 0.70 & 0.19 & 0.64 & 0.57\\
+ & Whole-life scaling, no cycle index & 1.19 & 1.65 & 0.76 & 1.88 & 1.37\\
+ & Life fraction alone, no sensor data & 1.03 & 3.05 & 1.17 & 0.85 & 1.53\\
+\bottomrule\end{tabular}\end{table}
+
+\subsection{A small current shift misleads the teacher on NASA cells}
+On four NASA cells the teacher failed (Table~\ref{tab:nasa}). Its mean error of 8.84\pp{} was no better than predicting the training mean (8.59\pp), while Huber regression on 15 engineered features reached 2.35\pp. Distillation passed the failure on: the distilled student (5.28\pp) was worse than the direct one (3.01\pp).
+
+The teacher was not undertrained: across all runs it fitted every training cell to within 0.71\pp. On held-out cell B0007 it underestimated SOH by 17.8\pp{} on average (11 to 23\pp{} by repeat, Fig.~\ref{fig:nasa}). The load is nominally constant at 2\,A, but B0007 averages 1.990\,A where the others average 2.008--2.013\,A. The channel varies so little in training that this 1\% shift lies far outside its scaled range. A sensor offset and a slightly lower true load would look the same here. Replacing measured current by its nominal value reduced the teacher's error on B0007 from 17.8 to 0.9\pp{} and its mean error to 3.72\pp. The distilled student then reached 2.35\pp, against 2.75\pp{} for the direct and 2.38\pp{} for the self-trained student.
+
+Current is not the whole story. With the shift present, a teacher without its convolutional encoder erred by only 5.4\pp{} on B0007 (mean 6.10\pp), so the failure needs both the shifted channel and a component that amplifies it. Removing current also made Huber regression worse (2.35 to 3.21\pp). This analysis was designed after seeing the failure and rests on four cells; it explains the failure but does not rank the models.
+
+\begin{table}[t]\centering\small
+\caption{NASA: SOH error (pp) on the held-out cell, mean of five repeats. The right-hand block replaces measured current by 2\,A (post hoc).}\label{tab:nasa}
+\begin{tabular}{lrrrrr@{\hskip 1.4em}rr}\toprule
+& \multicolumn{5}{c}{With measured current} & \multicolumn{2}{c}{Nominal current}\\\cmidrule(r){2-6}\cmidrule(l){7-8}
+Model & B0005 & B0006 & B0007 & B0018 & Mean & B0007 & Mean\\\midrule
+Huber, 15 features & 1.16 & 4.24 & 2.85 & 1.14 & 2.35 & 4.57 & 3.21\\
+Huber, with history & 1.95 & 4.35 & 9.36 & 4.61 & 5.07 & 2.88 & 4.43\\
+LightGBM, direct & 3.56 & 4.23 & 2.10 & 2.14 & 3.01 & 2.14 & 2.75\\
+LightGBM, self-trained & 2.25 & 4.29 & 1.26 & 1.83 & 2.41 & 1.51 & 2.38\\
+LightGBM, distilled & 7.40 & 4.49 & 4.05 & 5.18 & 5.28 & 1.02 & 2.35\\
+Teacher & 6.17 & 5.85 & 17.78 & 5.57 & 8.84 & 0.90 & 3.72\\
+Training mean & 8.56 & 11.35 & 7.43 & 7.03 & 8.59 & 7.43 & 8.59\\
+\bottomrule\end{tabular}\end{table}
+
+\begin{figure}[t]\centering\includegraphics[width=\linewidth]{fig5_nasa}
+\caption{NASA held-out trajectories, mean of five repeats. With measured current, the teacher strongly underestimates B0007.}\label{fig:nasa}\end{figure}
+
+\subsection{Uncertainty needs calibration by cell}
+Uncalibrated intervals were far too narrow (Table~\ref{tab:uq}). Nominal 90\% dropout intervals covered 30\% of cycles with scarce labels and 53\% with full labels; the ensemble covered 48\%. Conformal calibration on pooled cycles restored average coverage to about 89--90\%. Even so, only about 70\% of cells had at least 90\% of their cycles covered, because errors cluster by cell. Calibrating by cell raised that share to 91--93\%, at the cost of wider intervals: 11.8 instead of 7.1\pp{} for the distilled student with scarce labels. For XJTU, eight calibration cells are too few to support a 90\% by-cell guarantee at all; at least nine are required, and the largest calibration error was used instead. With scarce labels, distillation gave narrower calibrated intervals than direct training (7.1 against 8.9\pp).
+
+\begin{table}[t]\centering\small
+\caption{Nominal 90\% intervals, averaged over datasets. ``Cells'' is the share of cells with at least 90\% of cycles covered. ``Pooled'' and ``by cell'' are the two conformal calibrations.}\label{tab:uq}
+\begin{tabular}{lrrr@{\hskip 1.4em}rrr}\toprule
+& \multicolumn{3}{c}{Scarce labels} & \multicolumn{3}{c}{Full labels}\\\cmidrule(r){2-4}\cmidrule(l){5-7}
+Method & Cycles & Cells & Width (pp) & Cycles & Cells & Width (pp)\\\midrule
+Teacher, MC dropout & 30\% & 2\% & 1.1 & 53\% & 9\% & 1.1\\
+Teacher, ensemble & -- & -- & -- & 48\% & 4\% & 1.3\\
+Teacher, pooled & 90\% & 71\% & 7.4 & 89\% & 69\% & 3.7\\
+Teacher, by cell & 98\% & 93\% & 12.9 & 98\% & 93\% & 8.0\\
+Distilled, pooled & 89\% & 68\% & 7.1 & 89\% & 69\% & 4.3\\
+Distilled, by cell & 97\% & 91\% & 11.8 & 97\% & 92\% & 7.9\\
+Direct, pooled & 90\% & 70\% & 8.9 & 89\% & 68\% & 3.6\\
+Direct, by cell & 98\% & 92\% & 15.7 & 98\% & 93\% & 6.9\\
+\bottomrule\end{tabular}\end{table}
+
+\subsection{Embedded size}
+The exported students occupied 31--79\,kB of flash (118--300 trees) and matched the original predictions on random inputs to about $10^{-6}$ SOH. The history buffer (121 cycles of 16 single-precision features, about 8\,kB) and the code that extracts features are not included. For comparison, the teacher's parameters alone need about 218\,kB in single precision, before any runtime library. The teacher is thus compact by deep-learning standards. The student's advantage is a 2.8- to 7-fold saving in storage and the absence of a neural runtime, not feasibility as such.
+
+\section{Discussion}
+A deep teacher earned its place in one situation: few cells with capacity labels and many without. This matches a vehicle fleet, where charging data are abundant and controlled capacity tests are rare. The controls narrow down why. Neither the hybrid architecture nor the physics terms were essential, since a perceptron or a generic consistency loss came close. What the successful teachers shared was a loss that could be evaluated on cells without labels. A neural network accepts such a loss readily, whereas a standard LightGBM fit needs a target at every point. Distillation then moves the result into a model of tens of kilobytes. In this reading the teacher is a vehicle for semi-supervised learning, and effort is better spent on collecting unlabelled data than on stacking network blocks. The weak contribution of the Transformer agrees with an independent leave-one-battery-out study on NASA cells, where a CNN--Transformer trailed a CNN--GRU \cite{zhang2025robustness}.
+
+Without the controls we would have drawn the wrong conclusion. The comparison with a no-physics teacher alone suggested that physics explained most of the gain; the consistency loss showed that any objective on unlabelled cells served nearly as well. We suggest that distillation studies report the directly trained student and a self-training control, and that studies of physics-informed losses include a non-physics loss on the same data.
+
+The leakage result concerns practice more than any one paper. Scaling per cell is natural when each cell is a file, and it survives a correct split by cell. Its harmful and flattering effects can cancel in an average, which makes it hard to notice. A simple safeguard is to report the error of a model that sees only the life fraction. If it is competitive, any protocol that exposes that fraction is leaking.
+
+The NASA failure carries a similar warning. A nominally constant channel says little about ageing, yet a small shift in it can push a network far outside its training range, and low training error gives no sign of this. Such channels need explicit checks before use; removing them is not automatically right, as the Huber result shows.
+
+\paragraph{Limitations.}
+The benchmark supplies engineered features from near the end of charge, so the convolutional layers worked across cycles and not on raw charging curves; a teacher with raw curves might do better. Models were trained and tested within each dataset, not across datasets. Hyperparameters, the distillation weight and the network size were fixed, not tuned, which may understate either model. The label budget excludes the cells used to calibrate intervals. Three repeats give limited information about the draw of labelled cells, on which the gain clearly depends. The controls that explain the gain were designed after the main result, and the block ablation used one repeat. We did not compare with published semi-supervised SOH methods. The published physics-informed network \cite{wang2024physicsinformed} was not rerun, so no ranking against it is implied. All data come from laboratory cycling of single cells. No model was run on embedded hardware.
+
+\section{Conclusions}
+Distilling a physics-guided CNN--BiLSTM--Transformer into LightGBM reduced SOH error on unseen cells by 0.27\pp{} (15\%) when eight cells per dataset were labelled. The gain came from letting the teacher learn from unlabelled cells; a generic loss or a plain perceptron achieved most of it. With full labels, distillation slightly increased error and the teacher offered no advantage. Practitioners should count their labelled cells first, always include the directly trained student, scale test cells without future data, and calibrate intervals by cell.
+
+\section*{Data and code availability}
+Code, analysis plan, per-cell errors and tables are in the \texttt{results/hybrid\_distillation} folder of \url{https://github.com/Aayannoori15/NASA-battery-degradation-and-robust-analysis}. The benchmark data are available from \url{https://github.com/wang-fujin/PINN4SOH}; they are not redistributed here because that repository states no licence.
+
+\section*{Use of artificial intelligence}
+Claude (Opus 5.6, Anthropic) was used to write the analysis code, run the experiments, search the literature, draft this manuscript and review a draft of it. The reviewers mentioned in the Methods were AI agents, not human referees. \textit{[Authors: before submission, confirm that you have checked the code, results, references and text and take full responsibility for them.]}
+
+\section*{Author contributions, funding and competing interests}
+\textit{[To be completed by the authors.]}
+
+\singlespacing\bibliographystyle{unsrtnat}\bibliography{references}
+\end{document}

@@ -1,0 +1,11 @@
+model,scaling,XJTU,TJU,MIT,HUST,mean,lo,hi,mape
+LightGBM,life fraction only,1.0395,3.0547,1.1783,0.8484,1.5302,1.4421,1.6198,1.7459
+LightGBM,training-set scaling,1.0087,0.7615,0.2032,1.6151,0.8971,0.8342,0.9626,0.9997
+LightGBM,training-set scaling + life fraction,0.7165,0.7244,0.2042,0.6611,0.5765,0.5366,0.6201,0.6407
+LightGBM,whole-life scaling,0.7873,1.6204,0.7171,0.7501,0.9687,0.9042,1.0382,1.0896
+LightGBM,"whole-life scaling, no cycle index",1.1036,1.6534,0.7286,1.9589,1.3611,1.2766,1.4493,1.5175
+MLP,life fraction only,1.0302,3.0530,1.1662,0.8520,1.5254,1.4392,1.6190,1.7387
+MLP,training-set scaling,0.9646,0.7466,0.1887,1.3949,0.8237,0.7652,0.8865,0.9216
+MLP,training-set scaling + life fraction,0.7590,0.7012,0.1874,0.6384,0.5715,0.5312,0.6142,0.6366
+MLP,whole-life scaling,0.9204,1.6707,0.7624,0.7745,1.0320,0.9661,1.1031,1.1594
+MLP,"whole-life scaling, no cycle index",1.1911,1.6533,0.7596,1.8823,1.3716,1.2916,1.4544,1.5298

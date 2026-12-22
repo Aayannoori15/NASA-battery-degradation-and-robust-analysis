@@ -1,0 +1,61 @@
+setting,ds,method,coverage,cells_ge90,width_pp,enough_cells
+scarce,XJTU,"Teacher, MC Dropout",0.2112,0.0000,0.9276,
+scarce,XJTU,"Teacher, conformal (pooled cycles)",0.9118,0.7515,8.1483,
+scarce,XJTU,"Teacher, conformal (by cell)",0.9752,0.9333,13.3662,False
+scarce,XJTU,"Distilled LightGBM, conformal (pooled cycles)",0.9083,0.7030,7.5492,
+scarce,XJTU,"Distilled LightGBM, conformal (by cell)",0.9693,0.9030,11.0564,False
+scarce,XJTU,"Direct LightGBM, conformal (pooled cycles)",0.9301,0.7758,9.6994,
+scarce,XJTU,"Direct LightGBM, conformal (by cell)",0.9899,0.9697,16.5899,False
+scarce,TJU,"Teacher, MC Dropout",0.2306,0.0308,1.0812,
+scarce,TJU,"Teacher, conformal (pooled cycles)",0.9016,0.7744,8.7777,
+scarce,TJU,"Teacher, conformal (by cell)",0.9836,0.9513,14.7429,True
+scarce,TJU,"Distilled LightGBM, conformal (pooled cycles)",0.8909,0.7282,8.4801,
+scarce,TJU,"Distilled LightGBM, conformal (by cell)",0.9825,0.9436,14.4446,True
+scarce,TJU,"Direct LightGBM, conformal (pooled cycles)",0.8801,0.7000,10.9065,
+scarce,TJU,"Direct LightGBM, conformal (by cell)",0.9727,0.9154,18.5186,True
+scarce,MIT,"Teacher, MC Dropout",0.4039,0.0267,0.6900,
+scarce,MIT,"Teacher, conformal (pooled cycles)",0.9003,0.7360,2.4627,
+scarce,MIT,"Teacher, conformal (by cell)",0.9676,0.9093,3.9418,True
+scarce,MIT,"Distilled LightGBM, conformal (pooled cycles)",0.8914,0.7360,2.3567,
+scarce,MIT,"Distilled LightGBM, conformal (by cell)",0.9663,0.9040,3.7247,True
+scarce,MIT,"Direct LightGBM, conformal (pooled cycles)",0.8901,0.7467,2.9948,
+scarce,MIT,"Direct LightGBM, conformal (by cell)",0.9645,0.8987,4.3171,True
+scarce,HUST,"Teacher, MC Dropout",0.3699,0.0173,1.6979,
+scarce,HUST,"Teacher, conformal (pooled cycles)",0.8768,0.5628,10.1111,
+scarce,HUST,"Teacher, conformal (by cell)",0.9751,0.9221,19.4449,True
+scarce,HUST,"Distilled LightGBM, conformal (pooled cycles)",0.8794,0.5498,10.0586,
+scarce,HUST,"Distilled LightGBM, conformal (by cell)",0.9681,0.8918,17.8182,True
+scarce,HUST,"Direct LightGBM, conformal (pooled cycles)",0.8855,0.5931,11.9594,
+scarce,HUST,"Direct LightGBM, conformal (by cell)",0.9754,0.9134,23.4272,True
+full,XJTU,"Teacher, MC Dropout",0.3396,0.0000,0.9379,
+full,XJTU,"Teacher, 3-member ensemble",0.4674,0.0909,1.4635,
+full,XJTU,"Teacher, conformal (pooled cycles)",0.9137,0.7091,4.5510,
+full,XJTU,"Teacher, conformal (by cell)",0.9901,0.9576,10.1309,False
+full,XJTU,"Distilled LightGBM, conformal (pooled cycles)",0.9229,0.7515,5.9342,
+full,XJTU,"Distilled LightGBM, conformal (by cell)",0.9904,0.9879,10.7966,False
+full,XJTU,"Direct LightGBM, conformal (pooled cycles)",0.9127,0.7091,4.8285,
+full,XJTU,"Direct LightGBM, conformal (by cell)",0.9910,0.9879,9.3465,False
+full,TJU,"Teacher, MC Dropout",0.5198,0.1026,1.1357,
+full,TJU,"Teacher, 3-member ensemble",0.4421,0.0154,1.0068,
+full,TJU,"Teacher, conformal (pooled cycles)",0.8694,0.7077,3.1573,
+full,TJU,"Teacher, conformal (by cell)",0.9615,0.9103,5.5979,True
+full,TJU,"Distilled LightGBM, conformal (pooled cycles)",0.8694,0.7077,3.6944,
+full,TJU,"Distilled LightGBM, conformal (by cell)",0.9606,0.8744,6.4836,True
+full,TJU,"Direct LightGBM, conformal (pooled cycles)",0.8788,0.7128,2.8659,
+full,TJU,"Direct LightGBM, conformal (by cell)",0.9640,0.8846,4.6627,True
+full,MIT,"Teacher, MC Dropout",0.7143,0.2267,0.6587,
+full,MIT,"Teacher, 3-member ensemble",0.4777,0.0080,0.3293,
+full,MIT,"Teacher, conformal (pooled cycles)",0.9052,0.7387,0.9859,
+full,MIT,"Teacher, conformal (by cell)",0.9671,0.9173,1.8789,True
+full,MIT,"Distilled LightGBM, conformal (pooled cycles)",0.8890,0.7040,0.9754,
+full,MIT,"Distilled LightGBM, conformal (by cell)",0.9626,0.9173,1.6442,True
+full,MIT,"Direct LightGBM, conformal (pooled cycles)",0.9031,0.7280,0.9284,
+full,MIT,"Direct LightGBM, conformal (by cell)",0.9729,0.9333,1.6207,True
+full,HUST,"Teacher, MC Dropout",0.5636,0.0390,1.8250,
+full,HUST,"Teacher, 3-member ensemble",0.5256,0.0649,2.2729,
+full,HUST,"Teacher, conformal (pooled cycles)",0.8888,0.6017,6.1741,
+full,HUST,"Teacher, conformal (by cell)",0.9845,0.9437,14.3753,True
+full,HUST,"Distilled LightGBM, conformal (pooled cycles)",0.8738,0.5844,6.4617,
+full,HUST,"Distilled LightGBM, conformal (by cell)",0.9648,0.9004,12.6323,True
+full,HUST,"Direct LightGBM, conformal (pooled cycles)",0.8754,0.5714,5.8857,
+full,HUST,"Direct LightGBM, conformal (by cell)",0.9774,0.9177,12.0522,True

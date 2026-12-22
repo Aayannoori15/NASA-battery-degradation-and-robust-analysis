@@ -3,10 +3,10 @@ import glob, os
 import numpy as np, pandas as pd, torch, torch.nn as nn
 import lightgbm as lgb
 
-BENCH = os.environ.get("PINN4SOH_DATA", "/home/claude/ext/pinn4soh/data")
+BENCH = os.environ.get("PINN4SOH_DATA", os.path.join(os.path.dirname(os.path.abspath(__file__)), "external", "PINN4SOH", "data"))
 DATASETS = ["XJTU", "TJU", "MIT", "HUST"]
 EOL = {"MIT": 0.85, "HUST": 0.82}      # SOH limit used for RUL
-W, STRIDE, GAP = 32, 4, 40             # history tokens, cycles per token, physics gap
+W, STRIDE, GAP = 16, 8, 40             # history tokens, cycles per token, physics gap
 START = 10                             # cycles needed for the reference value
 MAXPTS = 200                           # evaluation/training points per cell
 
@@ -104,8 +104,15 @@ class Teacher(nn.Module):
         return self.head(torch.cat([h[:, -1], e[:, -1]], 1))       # [scaled SOH, RUL/1000]
 
 
+class MLPTeacher(nn.Module):
+    """No sequence blocks: current step, history mean and change over the history."""
+    def __init__(self, c, d=64, p=0.1, **_):
+        super().__init__(); self.net = nn.Sequential(nn.Linear(3 * c, d), nn.GELU(), nn.Dropout(p), nn.Linear(d, d), nn.GELU(), nn.Dropout(p), nn.Linear(d, 2))
+    def forward(self, x): return self.net(torch.cat([x[:, -1], x.mean(1), x[:, -1] - x[:, 0]], 1))
+
+
 VARIANTS = {"full": {}, "no_cnn": dict(cnn=False), "no_bilstm": dict(lstm=False), "no_transformer": dict(trans=False),
-            "no_physics": {}, "cnn_gru": dict(lstm=False, trans=False, gru=True)}
+            "no_physics": {}, "mlp": {}, "mlp_no_physics": {}, "cnn_gru": dict(lstm=False, trans=False, gru=True)}
 
 
 class Bank:
@@ -135,10 +142,11 @@ def predict(m, bank, cells, ix, mc=0):
     return np.stack(out)
 
 
-def train_teacher(cells, bank, fit, val, unl=(), variant="full", steps=600, bs=192, seed=0, lr=2e-3):
+def train_teacher(cells, bank, fit, val, unl=(), variant="full", steps=500, bs=128, seed=0, lr=2e-3, cons=0.0):
+    """cons > 0 adds a non-physics loss on the same cells: predictions should agree under input noise."""
     torch.manual_seed(seed); rng = np.random.default_rng(seed)
     ys = np.concatenate([cells[i]["y"][cells[i]["pts"]] for i in fit]); mu, sd = ys.mean(), ys.std() + 1e-6
-    m = Teacher(bank.T.shape[1], **VARIANTS[variant]); phys = variant != "no_physics"
+    m = (MLPTeacher if variant.startswith("mlp") else Teacher)(bank.T.shape[1], **VARIANTS[variant]); phys = not variant.endswith("no_physics")
     opt = torch.optim.AdamW(m.parameters(), lr, weight_decay=1e-3)
     sch = torch.optim.lr_scheduler.OneCycleLR(opt, lr, total_steps=steps, pct_start=0.15)
     ci, t = points(cells, fit); pool = [i for i in list(fit) + list(unl) if len(cells[i]["y"]) > START + GAP + 1]
@@ -150,14 +158,18 @@ def train_teacher(cells, bank, fit, val, unl=(), variant="full", steps=600, bs=1
         r = torch.tensor(np.array([cells[c]["rul"][k] / 1000 for c, k in zip(ci[b], t[b])]), dtype=torch.float32)
         x = bank.win(ci[b], t[b])
         if phys:
-            pc = rng.choice(pool, 64); pt = np.array([rng.integers(START, len(cells[c]["y"]) - GAP) for c in pc])
+            pc = rng.choice(pool, 32); pt = np.array([rng.integers(START, len(cells[c]["y"]) - GAP) for c in pc])
             x = torch.cat([x, bank.win(pc, pt), bank.win(pc, pt + GAP)])
         o = m(x); loss = hub(o[:bs, 0], y); ok = torch.isfinite(r)
         if ok.any(): loss = loss + 0.5 * hub(o[:bs][ok, 1], r[ok])
         if phys:
-            a, c2 = o[bs:bs + 64], o[bs + 64:]
+            a, c2 = o[bs:bs + 32], o[bs + 32:]
             loss = loss + 0.2 * torch.relu(c2[:, 0] - a[:, 0]).mean()                       # SOH trend may not rise
             if ok.any(): loss = loss + 0.2 * (a[:, 1] - c2[:, 1] - GAP / 1000).abs().mean()  # RUL falls with cycles
+        if cons:
+            pc = rng.choice(pool, 64); xc = bank.win(pc, np.array([rng.integers(START, len(cells[c]["y"])) for c in pc]))
+            u, v_ = m(torch.cat([xc + 0.1 * torch.randn_like(xc), xc + 0.1 * torch.randn_like(xc)])).chunk(2)
+            loss = loss + cons * nn.functional.mse_loss(u, v_)
         opt.zero_grad(); loss.backward(); nn.utils.clip_grad_norm_(m.parameters(), 1.0); opt.step(); sch.step()
         if (s + 1) % 100 == 0:
             e = np.abs(predict(m, bank, cells, val)[0][:, 0] * sd + mu - vy).mean()

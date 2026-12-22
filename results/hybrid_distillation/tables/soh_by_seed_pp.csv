@@ -1,0 +1,15 @@
+setting,model,0,1,2,sd
+full,countdown,,,,
+full,lgb_direct,0.7578,0.7890,0.7922,0.0190
+full,lgb_distilled,0.8789,0.9103,0.8971,0.0158
+full,lgb_selftrain,0.8913,0.8882,0.8967,0.0043
+full,ridge,1.6865,1.6993,1.8273,0.0779
+full,teacher,0.7865,0.7536,0.7862,0.0189
+full,train_mean,4.4054,4.4113,4.4078,0.0030
+scarce,countdown,,,,
+scarce,lgb_direct,1.8900,1.9081,1.6780,0.1279
+scarce,lgb_distilled,1.6151,1.5977,1.4424,0.0951
+scarce,lgb_selftrain,1.8978,1.8702,1.6849,0.1158
+scarce,ridge,3.9515,4.1473,4.5722,0.3173
+scarce,teacher,1.5986,1.5737,1.4379,0.0865
+scarce,train_mean,4.4633,4.4289,4.5015,0.0363
