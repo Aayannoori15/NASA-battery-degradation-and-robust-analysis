@@ -1,0 +1,26 @@
+# Analysis plan: NASA study of the hybrid model
+
+Written 24 December 2026, before any model was trained on charging curves.
+Known beforehand: the earlier study on 387 benchmark cells and on NASA discharge curves (branch `hybrid-distillation-study`), and the data checks described below (window availability, cell lists, correlation of charging time with capacity).
+
+## Question
+On unseen NASA cells, does the proposed hybrid (1D-CNN + BiLSTM + Transformer with physics inputs and losses) estimate state of health (SOH) from partial charging curves better than simpler models, and does distilling it improve LightGBM?
+
+## Data
+- 15 cells at 24-43 °C: B0005-07, B0018, B0025-34, B0036. Cells tested at 4 °C or at mixed temperatures are excluded because cold lowers measured capacity without ageing.
+- Input: the first 3,000 s of charging after 3.8 V, not the full charge. A full charge reveals capacity by counting charge.
+- Label: capacity of the discharge that follows, divided by 2 Ah. Labels more than 0.25 Ah from an 11-cycle running median are measurement faults and are dropped everywhere.
+- Test conditions given to every model: ambient temperature and discharge current of the capacity test.
+
+## Evaluation
+Leave one cell out, 15 folds, 3 seeds. In each fold 3 of the 14 training cells are kept for early stopping.
+Primary outcome: mean absolute SOH error per cell, in percentage points (pp).
+Primary comparisons, over 15 cells: (1) hybrid minus direct LightGBM; (2) distilled minus direct LightGBM. Supported if the 95% bootstrap interval over cells excludes zero.
+The four cells of the previous project (B0005-07, B0018) are also shown alone, beside that project's Huber model.
+
+## Models
+Hybrid; LightGBM direct, distilled (0.5 true + 0.5 out-of-fold teacher) and self-trained; ridge on charging time and window charge; training mean; previous project's Huber regression.
+Ablations: without CNN, BiLSTM, Transformer, physics inputs, physics loss.
+
+## Uncertainty
+90% intervals from MC Dropout (30 passes), raw and after conformal calibration on the other cells' held-out errors.
