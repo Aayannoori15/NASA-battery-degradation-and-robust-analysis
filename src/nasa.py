@@ -44,7 +44,7 @@ def build(src):
             c = pd.read_csv(f"{src}/data/{last.filename}"); last = None
             w = window(c.Time.values, c.Voltage_measured.values, c.Current_measured.values, c.Temperature_measured.values)
             rows.append((k, r.Capacity, load, r.ambient_temperature, w))
-        cap = pd.Series([x[1] for x in rows], dtype=float); med = cap.rolling(11, center=True, min_periods=4).median()
+        cap = pd.Series([x[1] for x in rows], dtype=float); med = cap.rolling(25, center=True, min_periods=4).median()   # wide enough to outvote a run of aborted discharges
         good = ((cap - med).abs() <= 0.25).to_numpy() & np.array([x[4] is not None for x in rows]); R = [x for x, g in zip(rows, good) if g]
         h = np.array([x[4][1] for x in R]); h[:, 6] = np.cumsum(h[:, 5])
         out |= {f"{b}_curves": np.array([x[4][0] for x in R]), f"{b}_hi": h.astype(np.float32), f"{b}_soh": np.array([x[1] / 2 for x in R]),

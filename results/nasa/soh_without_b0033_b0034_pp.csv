@@ -1,0 +1,4 @@
+model,mean13
+hybrid,2.1690
+lgb_direct,2.1298
+lgb_distilled,2.5821

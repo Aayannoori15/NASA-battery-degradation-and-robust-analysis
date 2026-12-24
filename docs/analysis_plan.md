@@ -30,3 +30,8 @@ Cycles until the 5-cycle median capacity first falls below 1.4 Ah. Known for B00
 
 ## Uncertainty
 90% intervals from MC Dropout (30 passes), raw and after conformal calibration on the other cells' held-out errors.
+
+## Changes made after the first run (24 December 2026)
+The first run was complete and its results seen when a review of the code found two defects. Both were corrected and every NASA model was retrained once. First-run tables are in `results/nasa/first_run/`.
+1. **Faulty labels.** In B0033 nine consecutive aborted discharges (cycles 139-147, 0.2-0.8 Ah beside neighbours of about 1.35 Ah) pulled the 11-cycle running median down and most escaped the filter. For several, the charge accepted in the window exceeded the labelled capacity, which is impossible. The median now spans 25 cycles; the 0.25 Ah limit is unchanged.
+2. **RUL training cells.** Early-stopping cells were drawn at random, so the hybrid sometimes trained with few or no RUL labels while the RUL baselines used all of them. RUL now has its own hybrid run in which all other known-life cells are in training. SOH splits are unchanged.

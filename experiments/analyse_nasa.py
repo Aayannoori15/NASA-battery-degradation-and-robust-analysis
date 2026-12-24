@@ -22,6 +22,8 @@ for a, b in [("hybrid", "lgb_direct"), ("lgb_distilled", "lgb_direct"), ("lgb_se
 out(pd.DataFrame(P), "soh_paired_pp")
 S = A.dropna(subset=["ae"]).groupby(["model", "seed", "cell"]).ae.mean().groupby(["model", "seed"]).mean().unstack(); S["sd"] = S.std(axis=1); out(S.reset_index().rename(columns=str), "soh_by_seed_pp")
 
+X = W.drop(columns=["B0033", "B0034"]); out(pd.DataFrame([dict(model=m, mean13=X.loc[m].mean()) for m in ("hybrid", "lgb_direct", "lgb_distilled")]), "soh_without_b0033_b0034_pp")      # added after seeing the results
+
 # Capacity 'healing': rises in consecutive cycles and over GAP cycles, and the largest one-step rise
 r = []
 for (m, c, s), g in A.dropna(subset=["pred"]).groupby(["model", "cell", "seed"]):
@@ -39,12 +41,12 @@ for m, n in [("hybrid", "Hybrid"), ("lgb_distilled", "Distilled LightGBM"), ("lg
         for k, h in L.items(): r.append(dict(method=f"{n}, {k}", cell=c, seed=s, cov=(g.ae.values <= h).mean(), width=2 * np.mean(h)))
 I = pd.DataFrame(r).groupby(["method", "cell"])[["cov", "width"]].mean(); out(I.groupby("method").agg(coverage=("cov", "mean"), cells_ge90=("cov", lambda v: (v >= .9).mean()), width_pp=("width", "mean")).reset_index(), "soh_intervals")
 
-# RUL, four cells with a known end of life
+# RUL, cells with a known end of life
 K = A.dropna(subset=["re"]); r = []
 for m, g in K.groupby("model"):
     v = g.groupby(["cell", "seed"]).re.mean().groupby("cell").mean(); r.append(dict(model=m, mean=v.mean(), within30=(g.re <= 30).groupby(g.cell).mean().mean(), **v))
-out(pd.DataFrame(r).sort_values("mean"), "rul_mae_cycles"); r = []; h = K[K.model == "hybrid"]
+out(pd.DataFrame(r).sort_values("mean"), "rul_mae_cycles"); r = []; h = K[K.model == "hybrid_rul"]
 for (c, s), g in h.groupby(["cell", "seed"]):
     o = h[(h.seed == s) & (h.cell != c)]; w = np.sort(o.groupby("cell").re.quantile(.9))[-1]
-    for k, q in [("MC Dropout", 1.645 * g.rul_mc_sd.values), ("fixed +/-30 cycles", 30.), ("conformal, by cell (3 cells)", w)]: r.append(dict(method=k, cell=c, cov=(g.re.values <= q).mean(), half=np.mean(q)))
+    for k, q in [("MC Dropout", 1.645 * g.rul_mc_sd.values), ("fixed +/-30 cycles", 30.), ("conformal, by cell", w)]: r.append(dict(method=k, cell=c, cov=(g.re.values <= q).mean(), half=np.mean(q)))
 out(pd.DataFrame(r).groupby(["method", "cell"]).mean().groupby("method").mean().reset_index().rename(columns=dict(cov="coverage", half="half_width_cycles")), "rul_intervals")

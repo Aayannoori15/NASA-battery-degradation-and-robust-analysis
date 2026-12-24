@@ -13,7 +13,10 @@ for f, te in enumerate(nasa.CELLS):
     for seed in range(3):
         rest = list(np.random.default_rng(100 * f + seed).permutation([b for b in nasa.CELLS if b != te])); va, tr = rest[:3], rest[3:]
         def add(model, p, sd=np.nan, r=np.nan, rsd=np.nan): rows.append(pd.DataFrame(dict(cell=te, seed=seed, model=model, cycle=D[te]["cycle"], soh=D[te]["soh"], pred=p, mc_sd=sd, rul=D[te]["rul"], rul_pred=r, rul_mc_sd=rsd)))
-        T = hybrid.train(D, tr, va, seed); mc = hybrid.predict(T, D[te], 30); o = hybrid.predict(T, D[te])[0]; add("hybrid", o[:, 0], mc[..., 0].std(0), o[:, 1], mc[..., 1].std(0))
+        T = hybrid.train(D, tr, va, seed); mc = hybrid.predict(T, D[te], 30); add("hybrid", hybrid.predict(T, D[te])[0, :, 0], mc[..., 0].std(0))
+        if np.isfinite(D[te]["rul"]).any():       # RUL model: every other known-life cell is used for training, none for early stopping
+            v2 = [b for b in rest if not np.isfinite(D[b]["rul"]).any()][:3]; Tr = hybrid.train(D, [b for b in rest if b not in v2], v2, seed); mr = hybrid.predict(Tr, D[te], 30)
+            add("hybrid_rul", np.nan, r=hybrid.predict(Tr, D[te])[0, :, 1], rsd=mr[..., 1].std(0))
         S = student.fit(D, tr, va, seed); X = student.inputs(D[te]); add("lgb_direct", S.predict(X))
         half = [tr[::2], tr[1::2]]; soft, own = {}, {}
         for a, b in [(0, 1), (1, 0)]:             # out-of-fold labels: no model labels a cell it was fitted on

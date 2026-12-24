@@ -1,0 +1,194 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}\usepackage[utf8]{inputenc}\usepackage{lmodern}
+\usepackage[margin=2.5cm]{geometry}\usepackage{amsmath,graphicx,booktabs,microtype,setspace}
+\usepackage[numbers,sort&compress]{natbib}\usepackage[hidelinks]{hyperref}\usepackage{caption}\usepackage{xurl}
+\captionsetup{font=small,labelfont=bf}\graphicspath{{figures/}}
+\newcommand{\pp}{\,pp}
+\newcommand{\ci}[2]{95\% interval $#1$ to $#2$}
+\title{A physics-informed CNN--BiLSTM--Transformer for cloud battery analytics with a distilled LightGBM for the vehicle: design and leave-one-cell-out evaluation}
+\author{Aayan Noori, Prahladh Alarpati, Swastik Mukherjee\\[4pt]\small SRM Institute of Science and Technology, India}
+\date{Draft of 24 December 2026. Not yet submitted or peer reviewed.}
+\begin{document}\maketitle\onehalfspacing
+
+\begin{abstract}
+Electric vehicles need battery health estimates both in the cloud, where computing is plentiful, and on board, where it is not. We designed a two-part system. A physics-informed hybrid network estimates state of health (SOH) and remaining useful life (RUL) from partial charging curves: a one-dimensional CNN reads voltage, current, temperature and incremental capacity, a BiLSTM follows recent cycles, and a Transformer relates cycles across the history. A LightGBM model distilled from it is exported as C code for the battery management system. We tested the system by leaving out each of 15 NASA cells in turn, and tested a feature-based version on 387 cells from four other datasets. On the four widely used NASA cells the hybrid had the lowest mean error of the models compared, 2.13 percentage points (pp), against 2.58 for LightGBM and 2.33 for our earlier regression model. Over all 15 cells it did not beat LightGBM (3.24 against 2.62\pp; difference 0.63\pp, 95\% interval $-0.14$ to 1.71), mainly because it failed on two cells aged at high current. With all cells labelled, distillation made LightGBM worse by 0.63\pp. On the larger benchmark the picture changed when labels were scarce: with eight labelled cells per dataset, the hybrid and its distilled student cut error from 1.83 to 1.54 and 1.55\pp. Nominal 90\% dropout intervals covered 45\% of cycles for SOH and 38\% for RUL; calibration restored coverage only with much wider intervals. The hybrid is therefore justified where labelled cells are few and unlabelled charging data are available, not as a general replacement for boosted trees.
+\end{abstract}
+\noindent\textbf{Keywords:} lithium-ion battery; state of health; remaining useful life; physics-informed learning; knowledge distillation; uncertainty
+
+\section{Introduction}
+The state of health (SOH) of a lithium-ion cell is its present capacity relative to its rated capacity. It governs the range, warranty and safe operation of an electric vehicle, but measuring it needs a controlled full discharge, which a vehicle rarely performs. Charging, by contrast, happens often and under control, so charging curves are an attractive source of health information.
+
+Many networks have been proposed for this task. Convolutional and bidirectional recurrent layers have been combined for remaining useful life (RUL) \cite{gao2022hybrid} and, with attention, for SOH \cite{tian2022stateofhealth}. Transformers have been added to such hybrids \cite{zeng2025cnntransformerlstmbased,han2025research,wei2026early}, and physical constraints have entered through the loss function \cite{wang2024physicsinformed,zhan2025integrating,wang2026generalizable,ganji2026physicsinformed}. Each part has a clear motive. Convolution can find local features such as shifts in the incremental-capacity curve, recurrence can follow cycle-to-cycle change, attention can relate distant cycles, and physics can rule out implausible capacity recovery.
+
+A battery management system (BMS), however, has little memory. Gradient-boosted trees suit it: a recent leave-one-battery-out study on NASA cells reported a LightGBM model of about 111\,kB \cite{le2026charging}, and tree ensembles remain hard to beat on tabular data in general \cite{grinsztajn2022trees}. Knowledge distillation \cite{bucila2006compression,hinton2015distilling} could join the two by training a small model on the outputs of a large one. For batteries it has compressed one network into another \cite{xie2024knowledge,qin2026dynamic,choi2026multiteacher}. Distillation from neural networks into trees has been shown in another field \cite{acharya2025distilling}, but we found no published battery study that does so; Scopus and IEEE Xplore were not searched.
+
+We therefore built the pair: a physics-informed CNN--BiLSTM--Transformer for the cloud and a LightGBM model distilled from it for the vehicle. Two questions decide whether the design is worthwhile. Does the hybrid estimate the health of an unseen cell better than simpler models do? Does distillation make LightGBM better than training it directly? Our contributions are:
+\begin{enumerate}\setlength\itemsep{0pt}
+\item a complete design, from partial charging curves to C code for a microcontroller;
+\item a test on 15 NASA cells, each left out in turn, with an analysis plan written before training and an ablation of every component;
+\item a second test on 387 cells that shows when the hybrid and distillation help; and
+\item an assessment of its uncertainty intervals for both SOH and RUL.
+\end{enumerate}
+
+\section{System design}
+\begin{figure}[t]\centering\includegraphics[width=\linewidth]{fig1_system}
+\caption{The proposed system. The hybrid network runs in the cloud. LightGBM runs in the vehicle and uses the hybrid only during training.}\label{fig:system}\end{figure}
+
+\subsection{Input from partial charging curves}
+Each cycle is described by the first 3{,}000\,s of charging after the cell passes 3.8\,V (Fig.~\ref{fig:system}). We did not use the whole charge, because counting the charge in a full cycle almost gives the capacity itself. Voltage, current, temperature and incremental capacity $\mathrm{d}Q/\mathrm{d}V$ are resampled to 64 points. Current is divided by its constant-current level. Incremental capacity comes from smoothed voltage and is set to zero in the constant-voltage phase, where it is undefined. The change of each curve from the cell's first three cycles is added, giving eight channels.
+
+Fourteen health indicators carry domain knowledge. They include constant-current charging time within the window; charge accepted; direct-current resistance from the voltage step when charging starts; mean temperature and temperature rise; thermal stress, the time integral of an Arrhenius factor with an activation energy of 30\,kJ\,mol$^{-1}$ (our choice), per cycle and accumulated; and the height and voltage of the incremental-capacity peak. Their change from the first three cycles is also given, so resistance enters as growth. Impedance spectra are available for these cells but were not used, because vehicles do not measure them. All models also receive ambient temperature, the current of the capacity test and the cycle number.
+
+\subsection{Hybrid network}
+Three convolutional layers turn each cycle's curves into a vector of 32 numbers, to which encoded indicators and test conditions are added. A bidirectional LSTM \cite{hochreiter1997lstm} and one Transformer encoder layer with four heads \cite{vaswani2017attention} then process the last 32 cycles. Only past cycles enter, so ``bidirectional'' refers to the order within the history. A small head outputs SOH and RUL. The network has 38{,}658 parameters.
+
+\subsection{Physics-informed loss}
+Let $\hat s_t$ and $\hat r_t$ be predicted SOH and RUL at cycle $t$, and $k=20$ cycles. The loss is
+\begin{equation}
+\mathcal L=\mathcal L_{\mathrm{SOH}}+0.5\,\mathcal L_{\mathrm{RUL}}+0.2\,\bigl\langle\max(0,\hat s_{t+k}-\hat s_t)\bigr\rangle+0.2\,\bigl\langle\lvert \hat r_t-\hat r_{t+k}-k\rvert\bigr\rangle ,
+\end{equation}
+with smooth absolute-error data terms and scaled units. The third term penalises rising SOH. It acts over 20 cycles and not between neighbours because short recovery after rest is real: 27\% of consecutive measured steps rise. The fourth term states that RUL falls by one per cycle; like the RUL term, it applies only where the end of life is known. These are soft constraints on degradation, not an electrochemical model.
+
+\subsection{Distilled LightGBM}
+The student is LightGBM \cite{ke2017lightgbm} with at most 300 trees of 15 leaves. Its 45 inputs are the indicators, their change from the first three cycles, their mean over ten cycles, the two test conditions and the cycle number. It sees no curves. Its training target is the average of measured SOH and the hybrid's estimate. Each estimate comes from a hybrid trained without that cell, so the student does not learn from memorised labels.
+
+\subsection{Uncertainty}
+Monte Carlo dropout \cite{gal2016dropout} gives a spread from 30 random passes for SOH and RUL. Because such spreads are often too narrow, we also used conformal calibration \cite{angelopoulos2023conformal}, which sets the interval width from errors on other cells. Cycles of one cell are not independent \cite{dunn2023hierarchical,lee2023hierarchical}, so we calibrated both on pooled cycles and by cell.
+
+\section{Evaluation}
+\subsection{NASA cells with raw charging curves}
+We used cells from the NASA battery ageing data \cite{saha2007battery} through a public copy of the full set. For B0005, B0006, B0007 and B0018, sampled curves and all capacities matched the original files. We kept the 15 cells tested at 24 or 43\,$^\circ$C (Table~\ref{tab:data}) and excluded cells tested at 4\,$^\circ$C or at mixed temperatures, because cold lowers measured capacity without ageing. SOH is the capacity of the next discharge divided by 2\,Ah. Labels more than 0.25\,Ah from a running median were treated as measurement faults and removed, as were cycles without a usable charge: 22 of 1{,}499 cycles in all. This label filter uses later cycles, so it is a data-cleaning step and not something a vehicle could do.
+
+\begin{table}[t]\centering\small
+\caption{NASA cells used. All were charged at 1.5\,A to 4.2\,V.}\label{tab:data}
+\begin{tabular}{lrrrr}\toprule
+Cells & Ambient ($^\circ$C) & Discharge current (A) & Cycles used per cell & RUL known\\\midrule
+B0005, B0006, B0007 & 24 & 2 & 166 & B0005, B0006\\
+B0018 & 24 & 2 & 131 & yes\\
+B0025, B0026, B0027 & 24 & 4 & 27--28 & no\\
+B0028 & 24 & 2 & 28 & no\\
+B0029--B0032 & 43 & 4 & 39 & no\\
+B0033, B0034 & 24 & 4 & 192--194 & B0034\\
+B0036 & 24 & 2 & 195 & no\\
+\bottomrule\end{tabular}\end{table}
+
+Each cell was left out in turn. Of the other 14, three were used for early stopping, and all scaling came from training cells. We repeated this with three random seeds. Networks were trained for 200 steps with AdamW. The primary outcome was mean absolute SOH error per cell, averaged over the 15 cells. The primary comparisons were the hybrid and the distilled LightGBM against the same LightGBM trained directly, with 95\% bootstrap intervals over cells. These choices were fixed in a written plan (commit \texttt{140dbc8}) before training. No setting was tuned on test results.
+
+Baselines were LightGBM trained directly; LightGBM that labels its own training data (self-trained), a control for distillation; ridge regression on charging time and charge; Huber regression on all indicators; and the training mean. For context we include our earlier project, a Huber regression on 15 features from the first ten minutes of \emph{discharge}. It exists only for the four 2\,A cells B0005, B0006, B0007 and B0018 and was trained on three of them at a time, so it is a reference point and not a like-for-like comparison.
+
+RUL is the number of cycles until median capacity falls below 1.4\,Ah. It is known for only four cells, so RUL results are exploratory. Baselines were a countdown (average training life minus elapsed cycles) and LightGBM.
+
+\subsection{Benchmark of 387 cells}
+NASA data cannot show how results change with the number of labelled cells. We therefore also used the processed data released by Wang et al.\ \cite{wang2024physicsinformed}: 310{,}705 cycles from 387 cells in the XJTU \cite{wang2024physicsinformed}, TJU \cite{zhu2022relaxation}, MIT \cite{severson2019datadriven} and HUST \cite{ma2022transfer} datasets. These contain 16 charging features per cycle and no raw curves. The hybrid keeps its CNN, BiLSTM, Transformer and physics loss, but its CNN runs across cycles, its history covers 120 cycles in 16 steps, and $k=40$; it has 54{,}578 parameters. We used five-fold cross-validation by cell and three seeds.
+
+In the \emph{scarce} setting only eight cells per dataset had labels. The physics loss needs no label for its SOH term, so it was also applied to the unlabelled cells, and the hybrid's estimates for them trained the student. In the \emph{full} setting all training cells were labelled. This study was planned and run before the NASA study.
+
+\section{Results}
+\subsection{SOH on unseen NASA cells}
+On the four widely used cells the hybrid had the lowest mean error, 2.13\pp, against 2.58\pp{} for direct LightGBM and 2.33\pp{} for the earlier Huber model (Table~\ref{tab:nasa}). It beat direct LightGBM on all four, although by less than 0.02\pp{} on B0006 and B0007 (Fig.~\ref{fig:nasa}a). It followed the trajectories closely but missed the high early capacity of B0006 and its low final capacity (Fig.~\ref{fig:traj}a). Four cells are too few to establish a ranking, and the earlier model remained better on B0018.
+
+Over all 15 cells the hybrid did not outperform direct LightGBM: 3.24 against 2.62\pp, a difference of 0.63\pp{} (\ci{-0.14}{1.71}). It was better on 8 of 15 cells but failed on B0033 (13.07\pp) and did poorly on B0034 (7.37\pp). These are the only cells aged for long at 4\,A. When one is left out, the training set has only one similar cell, which may explain the failure. All models struggled with this pair, the hybrid most. Without them the hybrid and direct LightGBM were level (2.17 and 2.13\pp; a comparison added after seeing the results).
+
+\begin{table}[t]\centering\small
+\caption{Mean absolute SOH error on unseen NASA cells (pp). ``Four cells'' are B0005, B0006, B0007 and B0018. Mean of three seeds.}\label{tab:nasa}
+\begin{tabular}{lrrlr}\toprule
+Model & Four cells & All 15 & 95\% interval & Worst cell\\\midrule
+Hybrid CNN--BiLSTM--Transformer & 2.13 & 3.24 & 1.92--5.02 & 13.07\\
+LightGBM, direct & 2.58 & 2.62 & 1.86--3.48 & 5.91\\
+LightGBM, distilled from hybrid & 3.01 & 3.25 & 2.28--4.33 & 7.72\\
+LightGBM, self-trained & 3.05 & 2.95 & 2.12--3.86 & 6.31\\
+Huber regression, charging indicators & 2.77 & 3.26 & 2.20--4.40 & 7.62\\
+Ridge regression, charging time and charge & 3.38 & 3.68 & 2.99--4.59 & 9.02\\
+Training mean & 9.28 & 7.55 & 5.83--9.33 & 14.68\\
+\midrule
+Earlier project: Huber, discharge features & 2.33 & -- & -- & --\\
+\bottomrule\end{tabular}\end{table}
+
+\begin{figure}[t]\centering\includegraphics[width=\linewidth]{fig2_nasa}
+\caption{NASA results. (a) Error on each cell when it is left out; the four cells above the line are those of the earlier project. (b) Mean paired differences over 15 cells with 95\% bootstrap intervals. In the lower group, points right of zero mean that the removed part was useful.}\label{fig:nasa}\end{figure}
+
+\subsection{Distillation with full labels}
+Distillation did not improve the embedded model on NASA. The distilled LightGBM erred by 3.25\pp, 0.63\pp{} more than the same model trained directly (\ci{0.16}{1.10}), and was better on only 4 of 15 cells. Self-training also hurt ($+0.34$\pp, \ci{0.11}{0.62}). When all training cells already have measured SOH, mixing in estimates from a model trained on half of them adds error.
+
+\subsection{Which components matter}
+No single component had a clear effect (Fig.~\ref{fig:nasa}b). Removing the physics inputs raised error most ($+0.69$\pp, \ci{-0.03}{1.55}), followed by the Transformer ($+0.27$\pp, \ci{-0.19}{0.85}), the BiLSTM ($+0.24$\pp, \ci{-0.15}{0.79}) and the CNN ($+0.08$\pp, \ci{-0.42}{0.52}). All intervals include zero.
+
+The physics loss did not change average error ($-0.01$\pp{} when removed, \ci{-0.32}{0.24}). Its effect was on the shape of the estimates: the share of 20-cycle spans in which estimated SOH rose by more than 0.5\pp{} was 6\% without it and 4\% with it, equal to the 4\% in the measurements. The largest one-step rise averaged 3.2\pp{} for the hybrid, 5.3\pp{} for direct LightGBM and 7.4\pp{} in the measurements.
+
+\begin{figure}[t]\centering\includegraphics[width=\linewidth]{fig3_trajectories}
+\caption{Estimates for left-out cells, mean of three seeds. (a) SOH for the four widely used cells. (b) RUL for the four cells with a known end of life; the band marks $\pm$30 cycles around the true value.}\label{fig:traj}\end{figure}
+
+\subsection{Remaining useful life}
+On the four NASA cells with a known end of life, the hybrid's RUL error averaged 19.9 cycles. This was no better than the countdown (19.2) and worse than LightGBM (11.7). The hybrid underestimated the early RUL of B0005 by more than 60 cycles (Fig.~\ref{fig:traj}b). Its estimate lay within $\pm$30 cycles of the truth for 81\% of cycles. With three cells to learn from, the network cannot learn how lifetimes vary.
+
+On the MIT and HUST cells, which are far more numerous, the hybrid was the best RUL model when labels were scarce: 185 cycles against 213 for direct LightGBM and 273 for the countdown. The difference from LightGBM was $-28$ cycles (\ci{-43}{-15}). With full labels the two were not clearly different (112 and 117 cycles; difference $-5$, \ci{-16}{4}).
+
+\subsection{When the hybrid helps: scarce labels}
+The 387-cell benchmark shows where the design pays off (Fig.~\ref{fig:labels}, Table~\ref{tab:bench}). With eight labelled cells per dataset, the hybrid reduced SOH error from 1.83 to 1.54\pp{} ($-0.29$\pp, \ci{-0.37}{-0.21}), and the distilled LightGBM reached almost the same accuracy (1.55\pp; $-0.27$\pp, \ci{-0.35}{-0.20}). Resampling training runs instead of cells gave a wider interval for distillation ($-0.42$ to $-0.14$\pp). Self-training on the same cells gained nothing ($-0.01$\pp). The gain shrank to 0.17\pp{} with 16 labelled cells and 0.04\pp{} with 32. With all cells labelled the hybrid equalled LightGBM and distillation raised error by 0.12\pp, the same direction as on NASA.
+
+Controls located the source of the gain. When the physics loss saw only labelled cells, the student's gain fell from 0.27 to 0.10\pp. Replacing the physics terms by a generic consistency loss on the unlabelled cells kept most of it (0.24\pp), as did replacing the hybrid by a plain perceptron with the physics loss (0.21\pp). The advantage therefore comes mainly from learning on unlabelled cells, for which the physics loss is one effective route.
+
+\begin{table}[t]\centering\small
+\caption{Benchmark: mean absolute SOH error on unseen cells (pp), three seeds. ``Mean'' weights the four datasets equally.}\label{tab:bench}
+\begin{tabular}{llrrrrr}\toprule
+Labels & Model & XJTU & TJU & MIT & HUST & Mean\\\midrule
+8 cells & Hybrid & 1.58 & 1.91 & 0.54 & 2.12 & 1.54\\
+ & LightGBM, distilled & 1.56 & 1.89 & 0.52 & 2.24 & 1.55\\
+ & LightGBM, self-trained & 1.73 & 2.35 & 0.62 & 2.57 & 1.82\\
+ & LightGBM, direct & 1.71 & 2.36 & 0.63 & 2.60 & 1.83\\
+\midrule
+All & Hybrid & 0.92 & 0.70 & 0.23 & 1.25 & 0.78\\
+ & LightGBM, distilled & 1.11 & 0.83 & 0.24 & 1.40 & 0.90\\
+ & LightGBM, self-trained & 1.10 & 0.80 & 0.25 & 1.42 & 0.89\\
+ & LightGBM, direct & 0.97 & 0.67 & 0.21 & 1.27 & 0.78\\
+\bottomrule\end{tabular}\end{table}
+
+\begin{figure}[t]\centering\includegraphics[width=.55\linewidth]{fig4_labels}
+\caption{Benchmark: SOH error against the number of labelled cells, mean of four datasets.}\label{fig:labels}\end{figure}
+
+\subsection{Uncertainty}
+Dropout intervals were far too confident (Table~\ref{tab:uq}). Nominal 90\% intervals covered 45\% of cycles for SOH and 38\% for RUL. Calibration on other cells restored SOH coverage to 93\% or more, but the intervals became wide: 22 to 30\pp{} for the hybrid and 14 to 22\pp{} for direct LightGBM. The width reflects the large errors on B0033 and B0034 and is an honest statement of what 14 varied cells can support. For RUL, by-cell calibration needed $\pm$71 cycles to cover 85\%. A claim of $\pm$30 cycles at 90\% confidence is therefore not supported by these data. On the larger benchmark with full labels, dropout covered 53\%, and calibrated intervals for the hybrid were 3.7\pp{} (pooled) and 8.0\pp{} (by cell) wide.
+
+\begin{table}[t]\centering\small
+\caption{Nominal 90\% intervals on left-out NASA cells. ``Cells'' is the share of cells with at least 90\% of cycles covered.}\label{tab:uq}
+\begin{tabular}{lrrr}\toprule
+Method (SOH) & Cycles covered & Cells & Width (pp)\\\midrule
+Hybrid, MC dropout & 45\% & 7\% & 3.0\\
+Hybrid, calibrated on pooled cycles & 93\% & 87\% & 22.4\\
+Hybrid, calibrated by cell & 97\% & 87\% & 29.6\\
+LightGBM distilled, pooled & 92\% & 80\% & 16.5\\
+LightGBM distilled, by cell & 98\% & 93\% & 22.9\\
+LightGBM direct, pooled & 93\% & 73\% & 14.3\\
+LightGBM direct, by cell & 98\% & 93\% & 21.5\\
+\bottomrule\end{tabular}\end{table}
+
+\subsection{Embedded size}
+Trained on the 15 NASA cells, the distilled LightGBM has 300 trees and needs 79\,kB of flash when compiled for an Arm Cortex-M4F. Its single-precision C version agreed with the original to within 0.03\pp{} on all cycles. The hybrid's parameters alone need about 155\,kB, before any neural runtime. We measured size only; nothing was run on a microcontroller, and the code that computes the indicators is not included.
+
+\section{Discussion}
+The hybrid does part of what it was designed for. It reads partial charging curves, had the lowest mean error on the four cells most often used in the literature, and learns from unlabelled cells, which LightGBM alone did not. Where labelled cells were few, it passed that ability to a model small enough for a BMS. A vehicle fleet is such a case: charging records are plentiful and capacity tests are rare.
+
+It does not replace boosted trees in general. With every cell labelled, LightGBM on the same indicators was as good or better on both NASA and the benchmark, and distillation did harm. A four-cell test alone would have suggested the opposite. The weak evidence for individual blocks agrees with an independent leave-one-battery-out study in which a CNN--Transformer trailed a CNN--GRU \cite{zhang2025robustness}. The indicators that encode physics gave the largest, though uncertain, benefit on NASA, which suggests that effort spent on physically meaningful inputs is at least as useful as effort spent on network depth.
+
+The physics loss behaved as intended without improving accuracy: it brought the frequency of spurious recovery to the measured level. This may matter to users, for whom a rising health figure undermines trust, but it should not be presented as an accuracy gain.
+
+Two findings bear on deployment. First, the failure on B0033 shows that the hybrid can be badly wrong under a duty that is rare in training, so training data must cover the expected loads. Second, dropout alone gives false confidence, for RUL above all. Calibration by cell is essential, and narrow intervals need more cells, not a different network.
+
+\paragraph{Relation to the earlier project.} Our earlier work used robust regression on discharge features. The hybrid improved the four-cell mean from 2.33 to 2.13\pp{} while using charging data, which vehicles have more often. It gained on B0005, B0006 and B0007 and lost on B0018. The two models used different inputs and training cells, so the difference cannot be credited to the network alone.
+
+\paragraph{Limitations.} The NASA set is small and varied, and only four cells support RUL. The charging window requires a charge that starts near or below 3.8\,V and lasts 50 minutes, a substantial part of a full charge. The benchmark has no raw curves, so the advantage with scarce labels has not been shown for the raw-curve version. Network size, loss weights and training length were fixed, not tuned; a tuned hybrid might do better, as might a tuned LightGBM. Conformal errors for one NASA cell come from models that had seen that cell in training, so their guarantee is approximate. We did not rerun published networks, so no ranking against them is implied. All data are from single cells in laboratories.
+
+\section{Conclusions}
+We designed and tested a physics-informed CNN--BiLSTM--Transformer that estimates battery health from partial charging curves, with a 79\,kB LightGBM model distilled from it for the vehicle. On four standard NASA cells the hybrid had the lowest mean error (2.13\pp). Over 15 cells it did not beat LightGBM, and with full labels distillation did not help. On 387 benchmark cells, both the hybrid and distillation clearly reduced error when only eight cells per dataset were labelled. We recommend the pair when labelled cells are scarce and unlabelled charging data exist, directly trained LightGBM otherwise, and calibrated intervals in both cases.
+
+\section*{Data and code availability}
+Code, analysis plan, processed NASA charging windows, predictions, tables and trained models are at \url{https://github.com/Aayannoori15/NASA-battery-degradation-and-robust-analysis}. The NASA data were read from \url{https://github.com/iamShreerang/Battery-Analysis-using-NASA-Battery-Dataset} and checked against \url{https://github.com/soorajsrajan97/battery-aging-analysis}. The benchmark data are at \url{https://github.com/wang-fujin/PINN4SOH} and are not redistributed, because that repository states no licence.
+
+\section*{Use of artificial intelligence}
+Claude (Opus 5.6, Anthropic) was used to write the analysis code, run the experiments, search the literature and draft this manuscript. \textit{[Authors: before submission, confirm that you have checked the code, results, references and text and take full responsibility for them.]}
+
+\section*{Author contributions, funding and competing interests}
+\textit{[To be completed by the authors.]}
+
+\singlespacing\bibliographystyle{unsrtnat}\bibliography{references}
+\end{document}

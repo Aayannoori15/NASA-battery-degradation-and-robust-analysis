@@ -1,0 +1,230 @@
+\begin{thebibliography}{29}
+\providecommand{\natexlab}[1]{#1}
+\providecommand{\url}[1]{\texttt{#1}}
+\expandafter\ifx\csname urlstyle\endcsname\relax
+  \providecommand{\doi}[1]{doi: #1}\else
+  \providecommand{\doi}{doi: \begingroup \urlstyle{rm}\Url}\fi
+
+\bibitem[Gao et~al.(2022)Gao, Liu, Zhu, and Yang]{gao2022hybrid}
+Dexin Gao, Xin Liu, Zhenyu Zhu, and Qing Yang.
+\newblock {A hybrid CNN-BiLSTM approach for remaining useful life prediction of
+  EVs lithium-Ion battery}.
+\newblock \emph{Measurement and Control}, 56\penalty0 (1-2):\penalty0 371--383,
+  2022.
+\newblock \doi{10.1177/00202940221103622}.
+
+\bibitem[Tian et~al.(2022)Tian, Wen, Yang, Shi, and
+  Zeng]{tian2022stateofhealth}
+Yukai Tian, Jie Wen, Yanru Yang, Yuanhao Shi, and Jianchao Zeng.
+\newblock {State-of-Health Prediction of Lithium-Ion Batteries Based on
+  CNN-BiLSTM-AM}.
+\newblock \emph{Batteries}, 8\penalty0 (10):\penalty0 155, 2022.
+\newblock \doi{10.3390/batteries8100155}.
+
+\bibitem[Zeng et~al.(2025)Zeng, Zhang, Ren, and
+  Zeng]{zeng2025cnntransformerlstmbased}
+Fansheng Zeng, Wenjie Zhang, Mifeng Ren, and Weiguo Zeng.
+\newblock {CNN-Transformer-LSTM-based lithium battery health state prediction}.
+\newblock \emph{Journal of Physics: Conference Series}, 3096\penalty0
+  (1):\penalty0 012008, 2025.
+\newblock \doi{10.1088/1742-6596/3096/1/012008}.
+
+\bibitem[Han et~al.(2025)Han, Su, Peng, Wang, and Li]{han2025research}
+Shaojian Han, Zhenyang Su, Xingyuan Peng, Liyong Wang, and Xiaojie Li.
+\newblock {Research on the SOH of Lithium Batteries Based on the
+  TCN–Transformer–BiLSTM Hybrid Model}.
+\newblock \emph{Coatings}, 15\penalty0 (10):\penalty0 1149, 2025.
+\newblock \doi{10.3390/coatings15101149}.
+
+\bibitem[Wei et~al.(2026)Wei, Pang, Sheng, Yu, Zheng, and Yu]{wei2026early}
+Chongyang Wei, Xinfu Pang, Jingran Sheng, Hongxia Yu, Zedong Zheng, and Pengwei
+  Yu.
+\newblock {Early Prediction of Lithium-Ion Battery Remaining Useful Life Using
+  a GWO-Optimized CNN–Transformer–BiGRU Network}.
+\newblock \emph{Batteries}, 12\penalty0 (9):\penalty0 320, 2026.
+\newblock \doi{10.3390/batteries12090320}.
+
+\bibitem[Wang et~al.(2024)Wang, Zhai, Zhao, Di, and
+  Chen]{wang2024physicsinformed}
+Fujin Wang, Zhi Zhai, Zhibin Zhao, Yi~Di, and Xuefeng Chen.
+\newblock {Physics-informed neural network for lithium-ion battery degradation
+  stable modeling and prognosis}.
+\newblock \emph{Nature Communications}, 15\penalty0 (1):\penalty0 4332, 2024.
+\newblock \doi{10.1038/s41467-024-48779-z}.
+
+\bibitem[Zhan et~al.(2025)Zhan, Yan, and Zheng]{zhan2025integrating}
+Yichen Zhan, Kehuan Yan, and Xianghan Zheng.
+\newblock {Integrating transformers into physics-informed neural networks: An
+  approach to lithium-ion battery state-of-health prognostics}.
+\newblock \emph{International Journal of Electrical Power \& Energy Systems},
+  172:\penalty0 111173, 2025.
+\newblock \doi{10.1016/j.ijepes.2025.111173}.
+
+\bibitem[Wang et~al.(2026)Wang, Zhou, Ren, Liu, Lin, and
+  Lian]{wang2026generalizable}
+Sijing Wang, Ruoyu Zhou, Yijia Ren, Honglai Liu, Yiting Lin, and Cheng Lian.
+\newblock {A generalizable physics-informed neural network for lithium-ion
+  battery SOH estimation utilizing partial charging segments}.
+\newblock \emph{Journal of Energy Chemistry}, 112:\penalty0 977--986, 2026.
+\newblock \doi{10.1016/j.jechem.2025.08.093}.
+
+\bibitem[Ganji et~al.(2026)Ganji, Zhou, and Xu]{ganji2026physicsinformed}
+Ankith Ganji, Yue Zhou, and Yanwen Xu.
+\newblock {Physics-Informed CNN-Transformer Architecture for Lithium-Ion
+  Battery Remaining Useful Life Prediction}.
+\newblock In \emph{Volume 2A: 46th Computers and Information in Engineering
+  Conference (CIE)}, page V02AT02A036, 2026.
+\newblock \doi{10.1115/detc2026-193995}.
+
+\bibitem[Le and Nguyen(2026)]{le2026charging}
+Huy~Hoang Le and Kim-Anh Nguyen.
+\newblock {Charging Phase Health Indicators for Battery State-of-Health
+  Estimation: A Systematic Comparison of CC, CV, and Combined Approaches under
+  Cross-Battery Validation}.
+\newblock \emph{Eksploatacja i Niezawodność – Maintenance and Reliability},
+  2026.
+\newblock \doi{10.17531/ein/220211}.
+
+\bibitem[Grinsztajn et~al.(2022)Grinsztajn, Oyallon, and
+  Varoquaux]{grinsztajn2022trees}
+L{\'e}o Grinsztajn, Edouard Oyallon, and Ga{\"e}l Varoquaux.
+\newblock {Why do tree-based models still outperform deep learning on tabular
+  data?}, 2022.
+\newblock arXiv:2207.08815.
+
+\bibitem[Buciluǎ et~al.(2006)Buciluǎ, Caruana, and
+  Niculescu-Mizil]{bucila2006compression}
+Cristian Buciluǎ, Rich Caruana, and Alexandru Niculescu-Mizil.
+\newblock {Model compression}.
+\newblock \emph{Proceedings of the 12th ACM SIGKDD international conference on
+  Knowledge discovery and data mining}, pages 535--541, 2006.
+\newblock \doi{10.1145/1150402.1150464}.
+
+\bibitem[Hinton et~al.(2015)Hinton, Vinyals, and Dean]{hinton2015distilling}
+Geoffrey Hinton, Oriol Vinyals, and Jeff Dean.
+\newblock {Distilling the Knowledge in a Neural Network}, 2015.
+\newblock arXiv:1503.02531.
+
+\bibitem[Xie and Zeng(2024)]{xie2024knowledge}
+Wei Xie and Yuyu Zeng.
+\newblock {A knowledge distillation based cross-modal learning framework for
+  the lithium-ion battery state of health estimation}.
+\newblock \emph{Complex \& Intelligent Systems}, 10\penalty0 (4):\penalty0
+  5489--5511, 2024.
+\newblock \doi{10.1007/s40747-024-01458-4}.
+
+\bibitem[Qin et~al.(2026)Qin, Zhu, Li, Li, Liu, and Su]{qin2026dynamic}
+Mingyue Qin, Jinqi Zhu, Ke~Li, Quan Li, Yang Liu, and Tongtong Su.
+\newblock {Dynamic and uncertainty-aware isomorphic knowledge distillation for
+  state of health estimation of lithium-ion batteries}.
+\newblock \emph{Journal of Power Sources}, 678:\penalty0 240066, 2026.
+\newblock \doi{10.1016/j.jpowsour.2026.240066}.
+
+\bibitem[Choi et~al.(2026)Choi, Jang, and Yun]{choi2026multiteacher}
+Yeonho Choi, Paul Jang, and Jaejung Yun.
+\newblock {Multi‐Teacher Knowledge Distillation Framework for Lightweight
+  Deep Learning‐Based State‐of‐Health Estimation}.
+\newblock \emph{International Journal of Energy Research}, 2026\penalty0
+  (1):\penalty0 5535455, 2026.
+\newblock \doi{10.1155/er/5535455}.
+
+\bibitem[Acharya et~al.(2025)Acharya, Yener, and Beamer]{acharya2025distilling}
+Vasundhara Acharya, Bülent Yener, and Gillian Beamer.
+\newblock {Distilling knowledge from graph neural networks trained on cell
+  graphs to non-neural student models}.
+\newblock \emph{Scientific Reports}, 15\penalty0 (1):\penalty0 29274, 2025.
+\newblock \doi{10.1038/s41598-025-13697-7}.
+
+\bibitem[Hochreiter and Schmidhuber(1997)]{hochreiter1997lstm}
+Sepp Hochreiter and Jürgen Schmidhuber.
+\newblock {Long Short-Term Memory}.
+\newblock \emph{Neural Computation}, 9\penalty0 (8):\penalty0 1735--1780, 1997.
+\newblock \doi{10.1162/neco.1997.9.8.1735}.
+
+\bibitem[Vaswani et~al.(2017)Vaswani, Shazeer, Parmar, Uszkoreit, Jones, Gomez,
+  Kaiser, and Polosukhin]{vaswani2017attention}
+Ashish Vaswani, Noam Shazeer, Niki Parmar, Jakob Uszkoreit, Llion Jones,
+  Aidan~N. Gomez, {\L}ukasz Kaiser, and Illia Polosukhin.
+\newblock {Attention Is All You Need}, 2017.
+\newblock arXiv:1706.03762.
+
+\bibitem[Ke et~al.(2017)Ke, Meng, Finley, Wang, Chen, Ma, Ye, and
+  Liu]{ke2017lightgbm}
+Guolin Ke, Qi~Meng, Thomas Finley, Taifeng Wang, Wei Chen, Weidong Ma, Qiwei
+  Ye, and Tie-Yan Liu.
+\newblock {LightGBM}: A highly efficient gradient boosting decision tree.
+\newblock In \emph{Advances in Neural Information Processing Systems},
+  volume~30, 2017.
+
+\bibitem[Gal and Ghahramani(2015)]{gal2016dropout}
+Yarin Gal and Zoubin Ghahramani.
+\newblock {Dropout as a {Bayesian} Approximation: Representing Model
+  Uncertainty in Deep Learning}, 2015.
+\newblock arXiv:1506.02142.
+
+\bibitem[Angelopoulos and Bates(2023)]{angelopoulos2023conformal}
+Anastasios~N. Angelopoulos and Stephen Bates.
+\newblock {Conformal Prediction: A Gentle Introduction}.
+\newblock \emph{Foundations and Trends® in Machine Learning}, 16\penalty0
+  (4):\penalty0 494--591, 2023.
+\newblock \doi{10.1561/2200000101}.
+
+\bibitem[Dunn et~al.(2022)Dunn, Wasserman, and Ramdas]{dunn2023hierarchical}
+Robin Dunn, Larry Wasserman, and Aaditya Ramdas.
+\newblock {Distribution-Free Prediction Sets for Two-Layer Hierarchical
+  Models}.
+\newblock \emph{Journal of the American Statistical Association}, 118\penalty0
+  (544):\penalty0 2491--2502, 2022.
+\newblock \doi{10.1080/01621459.2022.2060112}.
+
+\bibitem[Lee et~al.(2023)Lee, Barber, and Willett]{lee2023hierarchical}
+Yonghoon Lee, Rina~Foygel Barber, and Rebecca Willett.
+\newblock {Distribution-free inference with hierarchical data}, 2023.
+\newblock arXiv:2306.06342.
+
+\bibitem[Saha and Goebel(2007)]{saha2007battery}
+B.~Saha and K.~Goebel.
+\newblock {Battery Data Set}.
+\newblock NASA Prognostics Data Repository, NASA Ames Research Center, Moffett
+  Field, CA, 2007.
+
+\bibitem[Zhu et~al.(2022)Zhu, Wang, Huang, Gopaluni, Cao, Heere, Mühlbauer,
+  Mereacre, Dai, Liu, Senyshyn, Wei, Knapp, and Ehrenberg]{zhu2022relaxation}
+Jiangong Zhu, Yixiu Wang, Yuan Huang, R.~Bhushan Gopaluni, Yankai Cao, Michael
+  Heere, Martin~J. Mühlbauer, Liuda Mereacre, Haifeng Dai, Xinhua Liu,
+  Anatoliy Senyshyn, Xuezhe Wei, Michael Knapp, and Helmut Ehrenberg.
+\newblock {Data-driven capacity estimation of commercial lithium-ion batteries
+  from voltage relaxation}.
+\newblock \emph{Nature Communications}, 13\penalty0 (1):\penalty0 2261, 2022.
+\newblock \doi{10.1038/s41467-022-29837-w}.
+
+\bibitem[Severson et~al.(2019)Severson, Attia, Jin, Perkins, Jiang, Yang, Chen,
+  Aykol, Herring, Fraggedakis, Bazant, Harris, Chueh, and
+  Braatz]{severson2019datadriven}
+Kristen~A. Severson, Peter~M. Attia, Norman Jin, Nicholas Perkins, Benben
+  Jiang, Zi~Yang, Michael~H. Chen, Muratahan Aykol, Patrick~K. Herring,
+  Dimitrios Fraggedakis, Martin~Z. Bazant, Stephen~J. Harris, William~C. Chueh,
+  and Richard~D. Braatz.
+\newblock {Data-driven prediction of battery cycle life before capacity
+  degradation}.
+\newblock \emph{Nature Energy}, 4\penalty0 (5):\penalty0 383--391, 2019.
+\newblock \doi{10.1038/s41560-019-0356-8}.
+
+\bibitem[Ma et~al.(2022)Ma, Xu, Jiang, Cheng, Yang, Shen, Yang, Huang, Ding,
+  and Yuan]{ma2022transfer}
+Guijun Ma, Songpei Xu, Benben Jiang, Cheng Cheng, Xin Yang, Yue Shen, Tao Yang,
+  Yunhui Huang, Han Ding, and Ye~Yuan.
+\newblock {Real-time personalized health status prediction of lithium-ion
+  batteries using deep transfer learning}.
+\newblock \emph{Energy \& Environmental Science}, 15\penalty0 (10):\penalty0
+  4083--4094, 2022.
+\newblock \doi{10.1039/d2ee01676a}.
+
+\bibitem[Zhang(2025)]{zhang2025robustness}
+Jie Zhang.
+\newblock {Robustness of CNN-augmented sequential models for Li-ion battery RUL
+  prediction under data scarcity}.
+\newblock \emph{PLOS One}, 20\penalty0 (12):\penalty0 e0339528, 2025.
+\newblock \doi{10.1371/journal.pone.0339528}.
+
+\end{thebibliography}
