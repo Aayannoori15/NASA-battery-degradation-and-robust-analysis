@@ -29,6 +29,7 @@ r = []
 for (m, c, s), g in A.dropna(subset=["pred"]).groupby(["model", "cell", "seed"]):
     if m not in ("hybrid", "hybrid:no_physics_loss", "lgb_direct", "lgb_distilled"): continue
     for k, v in [(m, g.pred.values)] + ([("measured", g.soh.values)] if m == "hybrid" else []): r.append(dict(series=k, cell=c, one_step=np.mean(np.diff(v) > 0), trend=np.mean(v[GAP:] - v[:-GAP] > 0.005) if len(v) > GAP else np.nan, max_jump_pp=100 * np.diff(v).max()))
+Hq = pd.DataFrame(r).groupby(["series", "cell"]).trend.mean().unstack(0).dropna(); print("rising 20-cycle spans, no physics loss minus hybrid:", ci(Hq["hybrid:no_physics_loss"] - Hq["hybrid"]), len(Hq), "cells")
 out(pd.DataFrame(r).groupby("series")[["one_step", "trend", "max_jump_pp"]].mean().reset_index(), "healing")
 
 # SOH intervals, nominal 90%. Conformal: errors on the 14 other held-out cells set the width.
@@ -45,7 +46,7 @@ I = pd.DataFrame(r).groupby(["method", "cell"])[["cov", "width"]].mean(); out(I.
 K = A.dropna(subset=["re"]); r = []
 for m, g in K.groupby("model"):
     v = g.groupby(["cell", "seed"]).re.mean().groupby("cell").mean(); r.append(dict(model=m, mean=v.mean(), within30=(g.re <= 30).groupby(g.cell).mean().mean(), **v))
-out(pd.DataFrame(r).sort_values("mean"), "rul_mae_cycles"); r = []; h = K[K.model == "hybrid_rul"]
+out(pd.DataFrame(r).sort_values("mean"), "rul_mae_cycles"); out(K.groupby(["model", "cell", "seed"]).re.mean().unstack().reset_index().rename(columns=str), "rul_by_seed_cycles"); r = []; h = K[K.model == "hybrid_rul"]
 for (c, s), g in h.groupby(["cell", "seed"]):
     o = h[(h.seed == s) & (h.cell != c)]; w = np.sort(o.groupby("cell").re.quantile(.9))[-1]
     for k, q in [("MC Dropout", 1.645 * g.rul_mc_sd.values), ("fixed +/-30 cycles", 30.), ("conformal, by cell", w)]: r.append(dict(method=k, cell=c, cov=(g.re.values <= q).mean(), half=np.mean(q)))

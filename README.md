@@ -19,15 +19,17 @@ Mean absolute SOH error in percentage points.
 
 | Model | 4 standard NASA cells | All 15 NASA cells | 387 cells, 8 labelled per dataset | 387 cells, all labelled |
 |---|---|---|---|---|
-| Hybrid | **2.13** | 3.24 | **1.54** | **0.78** |
-| LightGBM, distilled | 3.01 | 3.25 | 1.55 | 0.90 |
-| LightGBM, direct | 2.58 | **2.62** | 1.83 | **0.78** |
-| Previous project (Huber) | 2.33 | – | – | – |
+| Hybrid | 2.47 | 2.65 | **1.54** | **0.78** |
+| LightGBM, distilled | 3.27 | 3.21 | 1.55 | 0.90 |
+| LightGBM, direct | 3.02 | **2.61** | 1.83 | **0.78** |
+| Previous project (Huber) | **2.33** | – | – | – |
 
-- The hybrid and distillation help when few cells have capacity labels. With every cell labelled, LightGBM trained directly is as good or better.
-- On NASA the hybrid fails on B0033 (13 pp), one of two cells aged for long at 4 A.
-- NASA RUL is known for only four cells: hybrid error 20 cycles, LightGBM 12. ±30 cycles held for 81% of cycles.
-- MC Dropout alone is overconfident: its 90% intervals covered 45% (SOH) and 38% (RUL) of cycles.
+- **NASA:** the hybrid matches LightGBM. Its health indicators, Transformer and BiLSTM each lower error; its CNN does not.
+- **Distillation** helps when few cells have capacity labels (387-cell benchmark). With every cell labelled, it makes LightGBM slightly worse.
+- **RUL** is known for only five NASA cells: hybrid 14.3 cycles, LightGBM 14.5, simple countdown 16.4. The hybrid is within ±30 cycles for 93% of cycles.
+- **Uncertainty:** MC Dropout alone is overconfident. Its 90% intervals covered 43% (SOH) and 42% (RUL) of cycles; calibrated intervals are much wider.
+
+The NASA study was run twice: a code review found faulty capacity labels and an RUL training flaw. `docs/analysis_plan.md` records both, and first-run tables are kept in `results/nasa/first_run/`.
 
 ## Layout
 - `src/` model, features, student, C export
@@ -41,7 +43,7 @@ Mean absolute SOH error in percentage points.
 pip install -r requirements.txt
 python previous_project/evaluate.py
 rm results/predictions/nasa_*.csv            # finished cells are skipped, so clear them to retrain
-python experiments/run_nasa.py 0 2 & python experiments/run_nasa.py 1 2; wait   # about 55 min on two CPU cores
+python experiments/run_nasa.py 0 2 & python experiments/run_nasa.py 1 2; wait   # about 1 hour on two CPU cores
 python experiments/analyse_nasa.py && python experiments/figures.py
 python experiments/train_final.py            # released models and C code; needs gcc
 ```

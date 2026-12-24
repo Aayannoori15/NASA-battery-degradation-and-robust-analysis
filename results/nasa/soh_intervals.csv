@@ -1,8 +1,8 @@
 method,coverage,cells_ge90,width_pp
-"Direct LightGBM, conformal, by cell",0.9821,0.9333,21.5345
-"Direct LightGBM, conformal, pooled cycles",0.9328,0.7333,14.3033
-"Distilled LightGBM, conformal, by cell",0.9816,0.9333,22.8841
-"Distilled LightGBM, conformal, pooled cycles",0.9229,0.8000,16.5010
-"Hybrid, MC Dropout",0.4464,0.0667,3.0411
-"Hybrid, conformal, by cell",0.9695,0.8667,29.6309
-"Hybrid, conformal, pooled cycles",0.9303,0.8667,22.3954
+"Direct LightGBM, conformal, by cell",0.9728,0.9333,20.1717
+"Direct LightGBM, conformal, pooled cycles",0.9296,0.6667,15.9776
+"Distilled LightGBM, conformal, by cell",0.9837,0.9333,23.0729
+"Distilled LightGBM, conformal, pooled cycles",0.9241,0.8000,16.5170
+"Hybrid, MC Dropout",0.4252,0.0667,2.9941
+"Hybrid, conformal, by cell",0.9636,0.9333,21.3866
+"Hybrid, conformal, pooled cycles",0.9239,0.8000,16.2390

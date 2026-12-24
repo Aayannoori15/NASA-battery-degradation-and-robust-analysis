@@ -1,13 +1,13 @@
 # Fdb version 4
-["bibtex manuscript"] 1798100454.62675 "manuscript.aux" "manuscript.bbl" "manuscript" 1798100494.63357 0
+["bibtex manuscript"] 1798104307.65273 "manuscript.aux" "manuscript.bbl" "manuscript" 1798104327.04692 0
   "./references.bib" 1798097079.09276 14122 478b0ee0bd50f3d782b41b507a852fcc ""
   "/usr/share/texlive/texmf-dist/bibtex/bst/natbib/unsrtnat.bst" 1233624470 24550 a41a6405f4de768c43e871d9fbce2bc8 ""
-  "manuscript.aux" 1798100494.56088 9966 c6d5be78eb7c6b95e0459f1ecd670313 "pdflatex"
+  "manuscript.aux" 1798104326.97702 9968 2c9c665fc7cdd28e4bb6295f8a5d6aa8 "pdflatex"
   (generated)
   "manuscript.bbl"
   "manuscript.blg"
   (rewritten before read)
-["pdflatex"] 1798100493.49142 "manuscript.tex" "manuscript.pdf" "manuscript" 1798100494.63371 0
+["pdflatex"] 1798104325.87325 "manuscript.tex" "manuscript.pdf" "manuscript" 1798104327.04709 0
   "/etc/texmf/tex/latex/sandbox/graphics.cfg" 1797119194 976 b9c872088b0e8d55cdc2b8771cca88d5 ""
   "/etc/texmf/web2c/texmf.cnf" 1797119194 1229 7706eb4027717dda55cce69422de04e0 ""
   "/usr/share/texlive/texmf-dist/fonts/tfm/jknappen/ec/ecrm1095.tfm" 1136768653 3584 929cdff2b7a8c11bd4d49fd68cb0ae70 ""
@@ -129,14 +129,14 @@
   "/usr/share/texmf/web2c/texmf.cnf" 1707919699 40399 f2c302f7d2af602abb742093540a5834 ""
   "/var/lib/texmf/fonts/map/pdftex/updmap/pdftex.map" 1797119194 124459 d3b8108f9343df521dece295319624ce ""
   "/var/lib/texmf/web2c/pdftex/pdflatex.fmt" 1797119194 6860931 e5f0bfa285f99e26fdd68543a6c2173e ""
-  "figures/fig1_system.png" 1798100457.14888 207548 ec1c57a76242e8023f87ad49b01b1ee8 ""
-  "figures/fig2_nasa.png" 1798100457.28888 266724 1b848b197494e4cd35780aa72038244e ""
-  "figures/fig3_trajectories.png" 1798100457.66088 414494 135fca36c29f11648a24eb7d173362b1 ""
-  "figures/fig4_labels.png" 1798100457.71288 119431 39684adf295ff3669d9dd919d023a5ab ""
-  "manuscript.aux" 1798100494.56088 9966 c6d5be78eb7c6b95e0459f1ecd670313 "pdflatex"
-  "manuscript.bbl" 1798100455.76389 10748 f4e5879f7a21eb66708ca9e6dd541145 "bibtex manuscript"
-  "manuscript.out" 1798100494.56088 3041 193b65421c57bc4107a9ad7b1f9c234d "pdflatex"
-  "manuscript.tex" 1798100492.59994 26196 d2a3289a8ca138f90f4a11d02e5eb6a4 ""
+  "figures/fig1_system.png" 1798104137.07701 207548 ec1c57a76242e8023f87ad49b01b1ee8 ""
+  "figures/fig2_nasa.png" 1798104137.21301 266570 7734588c2a0c4c0d604186e5b4e916c3 ""
+  "figures/fig3_trajectories.png" 1798104137.56101 440595 dd1d1dfd80d1d07a8e79e807b74e65b0 ""
+  "figures/fig4_labels.png" 1798104137.61301 119431 39684adf295ff3669d9dd919d023a5ab ""
+  "manuscript.aux" 1798104326.97702 9968 2c9c665fc7cdd28e4bb6295f8a5d6aa8 "pdflatex"
+  "manuscript.bbl" 1798104308.85412 10748 f4e5879f7a21eb66708ca9e6dd541145 "bibtex manuscript"
+  "manuscript.out" 1798104326.97702 3041 193b65421c57bc4107a9ad7b1f9c234d "pdflatex"
+  "manuscript.tex" 1798104325.80113 29471 c0adfd2a55918e8c7eac9db0e54d7dde ""
   (generated)
   "manuscript.aux"
   "manuscript.log"

@@ -1,6 +1,6 @@
 series,one_step,trend,max_jump_pp
-hybrid,0.2982,0.0389,3.1921
-hybrid:no_physics_loss,0.2981,0.0559,3.3407
-lgb_direct,0.2942,0.0394,5.3301
-lgb_distilled,0.3071,0.0529,3.8392
-measured,0.2737,0.0442,7.4046
+hybrid,0.2884,0.0445,3.1126
+hybrid:no_physics_loss,0.3090,0.0555,3.2350
+lgb_direct,0.2873,0.0417,3.5856
+lgb_distilled,0.2961,0.0553,3.3901
+measured,0.2731,0.0423,4.9155

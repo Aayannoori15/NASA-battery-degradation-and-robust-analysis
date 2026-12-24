@@ -35,14 +35,16 @@ for v, q in zip(yy, Q):
 b.set_yticks(*zip(*tk)); b.plot([0, 0], [-.7, 3.9 + .4], color="k", lw=.8); b.plot([0, 0], [5.6, 8.3], color="k", lw=.8); b.set_ylim(-.7, 9.1); b.set_xlabel("Difference in error (pp); left is better"); b.text(-1, 8.6, "Compared with direct LightGBM", color=BLUE, fontsize=8); b.text(-1, 4.6, "Compared with the full hybrid", color=GREEN, fontsize=8); b.set_xlim(-1.05, 2); letter(b, "b", -.42); f.tight_layout(); done(f, "fig2_nasa")
 
 # Fig 3: trajectories and RUL
-A = pd.concat([pd.read_csv(x) for x in sorted(glob.glob(f"{R}/results/predictions/nasa_B*.csv"))]); f, ax = plt.subplots(2, 4, figsize=(7.2, 4.1), sharey="row")
+A = pd.concat([pd.read_csv(x) for x in sorted(glob.glob(f"{R}/results/predictions/nasa_B*.csv"))]); f = plt.figure(figsize=(7.2, 4.1)); gs = f.add_gridspec(2, 20); ax = [[], []]
+for i, n in enumerate((4, 5)):
+    for j in range(n): ax[i].append(f.add_subplot(gs[i, j * 20 // n:(j + 1) * 20 // n], sharey=ax[i][0] if j else None)); ax[i][j].tick_params(labelleft=j == 0)
 for j, c in enumerate(CORE):
-    g = A[A.cell == c].groupby(["model", "cycle"])[["soh", "pred", "rul", "rul_pred"]].mean(); a = ax[0, j]; h = g.loc["hybrid"]
+    g = A[A.cell == c].groupby(["model", "cycle"])[["soh", "pred", "rul", "rul_pred"]].mean(); a = ax[0][j]; h = g.loc["hybrid"]
     a.plot(h.index, 100 * h.soh, color="k", lw=1, label="Measured"); a.plot(h.index, 100 * h.pred, color=BLUE, lw=1.4, label="Hybrid"); a.plot(h.index, 100 * g.loc["lgb_direct"].pred, color=ORANGE, lw=1.1, ls="--", label="LightGBM, direct"); a.set_title(c); a.set_xlabel("Cycle")
-for j, c in enumerate(["B0005", "B0006", "B0018", "B0034"]):
-    g = A[(A.cell == c) & A.rul.notna()].groupby(["model", "cycle"])[["rul", "rul_pred"]].mean(); a = ax[1, j]; h = g.loc["hybrid"]
+for j, c in enumerate(["B0005", "B0006", "B0018", "B0033", "B0034"]):
+    g = A[(A.cell == c) & A.rul.notna()].groupby(["model", "cycle"])[["rul", "rul_pred"]].mean(); a = ax[1][j]; h = g.loc["hybrid_rul"]
     a.fill_between(h.index, h.rul - 30, h.rul + 30, color="#DDDDDD", lw=0, label="±30 cycles"); a.plot(h.index, h.rul, color="k", lw=1); a.plot(h.index, h.rul_pred, color=BLUE, lw=1.4); a.plot(h.index, g.loc["rul_lgb"].rul_pred, color=ORANGE, lw=1.1, ls="--"); a.set_title(c); a.set_xlabel("Cycle")
-ax[0, 0].set_ylabel("SOH (%)"); ax[1, 0].set_ylabel("RUL (cycles)"); h1, l1 = ax[0, 0].get_legend_handles_labels(); h2, l2 = ax[1, 0].get_legend_handles_labels(); f.legend(h1 + h2, l1 + l2, ncol=4, loc="upper center", bbox_to_anchor=(.5, 1.05)); letter(ax[0, 0], "a", -.32); letter(ax[1, 0], "b", -.32); f.tight_layout(); done(f, "fig3_trajectories")
+ax[0][0].set_ylabel("SOH (%)"); ax[1][0].set_ylabel("RUL (cycles)"); h1, l1 = ax[0][0].get_legend_handles_labels(); h2, l2 = ax[1][0].get_legend_handles_labels(); f.legend(h1 + h2, l1 + l2, ncol=4, loc="upper center", bbox_to_anchor=(.5, 1.05)); letter(ax[0][0], "a", -.32); letter(ax[1][0], "b", -.32); f.tight_layout(); done(f, "fig3_trajectories")
 
 # Fig 4: benchmark, labelled cells
 s = pd.read_csv(B + "soh_mae_pp.csv").set_index(["setting", "model"])["mean"]; b = pd.read_csv(B + "budget_pp.csv"); b = b[b.scope == "All"].set_index("labelled"); f, a = plt.subplots(figsize=(3.5, 2.7))

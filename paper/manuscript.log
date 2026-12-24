@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.25 (TeX Live 2023/Debian) (preloaded format=pdflatex 2026.12.18)  24 DEC 2026 13:51
+This is pdfTeX, Version 3.141592653-2.6-1.40.25 (TeX Live 2023/Debian) (preloaded format=pdflatex 2026.12.18)  24 DEC 2026 14:55
 entering extended mode
 **manuscript.tex
 (./manuscript.tex
@@ -574,31 +574,32 @@ Package microtype Info: Loading generic protrusion settings for font family
 (microtype)             For optimal results, create family-specific settings.
 (microtype)             See the microtype manual for details.
  [4]
-<figures/fig2_nasa.png, id=178, 515.10443pt x 283.84042pt>
+<figures/fig2_nasa.png, id=177, 515.10443pt x 283.84042pt>
 File: figures/fig2_nasa.png Graphic file (type png)
 <use figures/fig2_nasa.png>
-Package pdftex.def Info: figures/fig2_nasa.png  used on input line 107.
+Package pdftex.def Info: figures/fig2_nasa.png  used on input line 109.
 (pdftex.def)             Requested size: 455.24411pt x 250.85876pt.
- [5]
-<figures/fig3_trajectories.png, id=191, 519.6213pt x 311.66437pt>
+ [5] [6 <./figures/fig2_nasa.png>]
+<figures/fig3_trajectories.png, id=197, 516.0078pt x 311.66437pt>
 File: figures/fig3_trajectories.png Graphic file (type png)
 <use figures/fig3_trajectories.png>
-Package pdftex.def Info: figures/fig3_trajectories.png  used on input line 118.
+Package pdftex.def Info: figures/fig3_trajectories.png  used on input line 122.
 
-(pdftex.def)             Requested size: 455.24411pt x 273.06232pt.
- [6 <./figures/fig2_nasa.png>]
-<figures/fig4_labels.png, id=200, 247.70543pt x 189.88942pt>
+(pdftex.def)             Requested size: 455.24411pt x 274.96455pt.
+[7 <./figures/fig3_trajectories.png>]
+<figures/fig4_labels.png, id=207, 247.70543pt x 189.88942pt>
 File: figures/fig4_labels.png Graphic file (type png)
 <use figures/fig4_labels.png>
-Package pdftex.def Info: figures/fig4_labels.png  used on input line 146.
+Package pdftex.def Info: figures/fig4_labels.png  used on input line 150.
 (pdftex.def)             Requested size: 250.38564pt x 191.94325pt.
-[7 <./figures/fig3_trajectories.png>] [8 <./figures/fig4_labels.png>] [9]
-(./manuscript.bbl [10] [11]
+ [8 <./figures/fig4_labels.png>] [9]
+[10] (./manuscript.bbl [11]
 LaTeX Font Info:    Trying to load font information for TS1+lmr on input line 1
 68.
  (/usr/share/texmf/tex/latex/lm/ts1lmr.fd
 File: ts1lmr.fd 2015/05/01 v1.6.1 Font defs for Latin Modern
-)) [12{/usr/share/texmf/fonts/enc/dvips/lm/lm-ts1.enc}] (./manuscript.aux)
+) [12])
+[13{/usr/share/texmf/fonts/enc/dvips/lm/lm-ts1.enc}] (./manuscript.aux)
  ***********
 LaTeX2e <2023-11-01> patch level 1
 L3 programming layer <2024-01-22>
@@ -607,13 +608,13 @@ Package rerunfilecheck Info: File `manuscript.out' has not changed.
 (rerunfilecheck)             Checksum: 193B65421C57BC4107A9AD7B1F9C234D;3041.
  ) 
 Here is how much of TeX's memory you used:
- 14096 strings out of 476003
- 226631 string characters out of 5790135
+ 14109 strings out of 476003
+ 226768 string characters out of 5790135
  1941975 words of memory out of 5000000
  35656 multiletter control sequences out of 15000+600000
- 625877 words of font info for 174 fonts, out of 8000000 for 9000
+ 626469 words of font info for 180 fonts, out of 8000000 for 9000
  87 hyphenation exceptions out of 8191
- 75i,9n,79p,1676b,611s stack positions out of 10000i,1000n,20000p,200000b,200000s
+ 75i,9n,79p,1619b,619s stack positions out of 10000i,1000n,20000p,200000b,200000s
 </usr/share/texmf/fonts/type1/public/lm/lmbx10.pfb></usr/share/texmf/fonts/ty
 pe1/public/lm/lmbx12.pfb></usr/share/texmf/fonts/type1/public/lm/lmex10.pfb></u
 sr/share/texmf/fonts/type1/public/lm/lmmi10.pfb></usr/share/texmf/fonts/type1/p
@@ -623,10 +624,10 @@ e/texmf/fonts/type1/public/lm/lmr12.pfb></usr/share/texmf/fonts/type1/public/lm
 onts/type1/public/lm/lmri10.pfb></usr/share/texmf/fonts/type1/public/lm/lmsy10.
 pfb></usr/share/texmf/fonts/type1/public/lm/lmsy7.pfb></usr/share/texmf/fonts/t
 ype1/public/lm/lmsy8.pfb></usr/share/texmf/fonts/type1/public/lm/lmtt10.pfb>
-Output written on manuscript.pdf (12 pages, 1058001 bytes).
+Output written on manuscript.pdf (13 pages, 1080241 bytes).
 PDF statistics:
- 342 PDF objects out of 1000 (max. 8388607)
- 287 compressed objects within 3 object streams
- 81 named destinations out of 1000 (max. 500000)
+ 348 PDF objects out of 1000 (max. 8388607)
+ 292 compressed objects within 3 object streams
+ 82 named destinations out of 1000 (max. 500000)
  37557 words of extra memory for PDF output out of 42996 (max. 10000000)
 
