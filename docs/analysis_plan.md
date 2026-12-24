@@ -19,8 +19,14 @@ Primary comparisons, over 15 cells: (1) hybrid minus direct LightGBM; (2) distil
 The four cells of the previous project (B0005-07, B0018) are also shown alone, beside that project's Huber model.
 
 ## Models
-Hybrid; LightGBM direct, distilled (0.5 true + 0.5 out-of-fold teacher) and self-trained; ridge on charging time and window charge; training mean; previous project's Huber regression.
+Hybrid; LightGBM direct, distilled (0.5 true + 0.5 out-of-fold teacher) and self-trained; ridge on charging time and window charge; training mean; previous project's Huber regression, both as published (discharge features) and refitted on our charging indicators with the same folds.
 Ablations: without CNN, BiLSTM, Transformer, physics inputs, physics loss.
+
+## Remaining useful life (exploratory)
+Cycles until the 5-cycle median capacity first falls below 1.4 Ah. Known for B0005, B0006, B0018 and B0034 only; B0033 starts below the limit and the rest never reach it. Four cells cannot support a firm claim. Baselines: average training life minus cycles used, and LightGBM.
+
+## Training length
+200 steps per network, chosen for computing time (8 networks per fold and seed, two CPU cores) from one 80-step timing run; no held-out result was seen.
 
 ## Uncertainty
 90% intervals from MC Dropout (30 passes), raw and after conformal calibration on the other cells' held-out errors.

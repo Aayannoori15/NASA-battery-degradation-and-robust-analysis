@@ -53,5 +53,13 @@ def build(src):
     np.savez_compressed(FILE, **out)
 
 
+EOL = 0.7                                                          # 1.4 Ah of 2 Ah
+
+
 def load():
-    z = np.load(FILE); return {b: {k: z[f"{b}_{k}"] for k in ("curves", "hi", "soh", "cycle", "cond", "dropped")} for b in CELLS}
+    z = np.load(FILE); D = {b: {k: z[f"{b}_{k}"] for k in ("curves", "hi", "soh", "cycle", "cond", "dropped")} for b in CELLS}
+    for d in D.values():      # RUL: cycles until the 5-cycle median first falls below EOL; unknown (nan) if never, or if already below at the start
+        s = pd.Series(d["soh"]).rolling(5, center=True, min_periods=1).median().to_numpy(); hit = np.where(s < EOL)[0]
+        d["rul"] = np.full(len(s), np.nan)
+        if len(hit) and s[0] >= EOL: r = d["cycle"][hit[0]] - d["cycle"]; d["rul"] = np.where(r >= 0, r, np.nan)
+    return D
