@@ -1,0 +1,16 @@
+setting,method,coverage,cells_ge90,width_pp
+full,"Direct LightGBM, conformal (by cell)",0.9763,0.9309,6.9205
+full,"Direct LightGBM, conformal (pooled cycles)",0.8925,0.6803,3.6271
+full,"Distilled LightGBM, conformal (by cell)",0.9696,0.9200,7.8892
+full,"Distilled LightGBM, conformal (pooled cycles)",0.8888,0.6869,4.2664
+full,"Teacher, 3-member ensemble",0.4782,0.0448,1.2681
+full,"Teacher, MC Dropout",0.5343,0.0920,1.1393
+full,"Teacher, conformal (by cell)",0.9758,0.9322,7.9958
+full,"Teacher, conformal (pooled cycles)",0.8943,0.6893,3.7171
+scarce,"Direct LightGBM, conformal (by cell)",0.9756,0.9243,15.7132
+scarce,"Direct LightGBM, conformal (pooled cycles)",0.8964,0.7039,8.8900
+scarce,"Distilled LightGBM, conformal (by cell)",0.9716,0.9106,11.7610
+scarce,"Distilled LightGBM, conformal (pooled cycles)",0.8925,0.6793,7.1112
+scarce,"Teacher, MC Dropout",0.3039,0.0187,1.0992
+scarce,"Teacher, conformal (by cell)",0.9754,0.9290,12.8739
+scarce,"Teacher, conformal (pooled cycles)",0.8976,0.7062,7.3750

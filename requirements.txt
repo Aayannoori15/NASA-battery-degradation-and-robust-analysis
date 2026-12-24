@@ -1,0 +1,10 @@
+# Versions used for the reported results are in environment.txt
+numpy
+pandas
+scipy
+scikit-learn
+torch
+ziglang        # C export only
+pyelftools     # C export only
+lightgbm
+matplotlib

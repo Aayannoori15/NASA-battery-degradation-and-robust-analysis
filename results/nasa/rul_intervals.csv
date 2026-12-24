@@ -1,0 +1,4 @@
+method,coverage,half_width_cycles
+MC Dropout,0.3836,10.0319
+"conformal, by cell (3 cells)",0.8521,70.9937
+fixed +/-30 cycles,0.8098,30.0000
