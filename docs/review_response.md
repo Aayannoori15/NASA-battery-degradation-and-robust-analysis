@@ -27,3 +27,4 @@ The guide's draft text for Section 4.3 used the second run, where removing the i
 - **Contributions, funding, competing interests and the AI statement** need the authors' own wording and approval.
 - **Data terms** of the NASA copy should be confirmed.
 - **Default branch:** the README of `main` still describes the old project until `hybrid-model` is merged.
+- **Release tag:** the paper cites commit `cb4bcc3`, which holds the code, results and models. Create a tagged GitHub release, and ideally a Zenodo archive with a DOI, at submission.
