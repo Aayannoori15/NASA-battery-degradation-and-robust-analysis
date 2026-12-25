@@ -1,0 +1,36 @@
+cell,cycle,excluded,reason
+B0005,31,input,no complete charging window
+B0005,90,input,no charge before this discharge
+B0006,31,input,no complete charging window
+B0006,90,input,no charge before this discharge
+B0007,31,input,no complete charging window
+B0007,90,input,no charge before this discharge
+B0018,56,input,no complete charging window
+B0026,6,label,capacity 1.39 Ah is far from its neighbours
+B0029,1,input,no charge before this discharge
+B0030,1,input,no charge before this discharge
+B0031,1,input,no charge before this discharge
+B0032,1,input,no charge before this discharge
+B0033,1,input,no charge before this discharge
+B0033,2,label,capacity 0.69 Ah is far from its neighbours
+B0033,3,label,capacity 1.16 Ah is far from its neighbours
+B0033,4,label,capacity 1.25 Ah is far from its neighbours
+B0033,5,label,capacity 1.30 Ah is far from its neighbours
+B0033,6,label,capacity 1.32 Ah is far from its neighbours
+B0033,7,label,capacity 1.29 Ah is far from its neighbours
+B0033,46,label,capacity 1.89 Ah is far from its neighbours
+B0033,114,label,capacity 1.80 Ah is far from its neighbours
+B0033,139,label,capacity 0.84 Ah is far from its neighbours
+B0033,140,label,capacity 0.30 Ah is far from its neighbours
+B0033,141,label,capacity 0.23 Ah is far from its neighbours
+B0033,142,label,capacity 0.20 Ah is far from its neighbours
+B0033,143,label,capacity 0.24 Ah is far from its neighbours
+B0033,144,label,capacity 0.24 Ah is far from its neighbours
+B0033,145,label,capacity 0.43 Ah is far from its neighbours
+B0033,146,label,capacity 0.46 Ah is far from its neighbours
+B0033,147,label,capacity 0.40 Ah is far from its neighbours
+B0034,1,input,no charge before this discharge
+B0034,46,label,capacity 1.82 Ah is far from its neighbours
+B0034,114,label,capacity 1.74 Ah is far from its neighbours
+B0036,1,input,no charge before this discharge
+B0036,114,label,capacity 2.44 Ah is far from its neighbours

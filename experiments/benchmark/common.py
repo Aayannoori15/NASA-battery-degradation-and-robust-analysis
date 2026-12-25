@@ -1,5 +1,6 @@
 """Shared data loading, splits and models for the distillation study."""
-import glob, os
+import os
+from pathlib import Path
 import numpy as np, pandas as pd, torch, torch.nn as nn
 import lightgbm as lgb
 
@@ -13,9 +14,9 @@ MAXPTS = 200                           # evaluation/training points per cell
 
 def load_cells(ds):
     cells = []
-    for p in sorted(glob.glob(f"{BENCH}/{ds} data/**/*.csv", recursive=True)):
-        d = pd.read_csv(p).replace([np.inf, -np.inf], np.nan).ffill().bfill()
-        rel = os.path.relpath(p, f"{BENCH}/{ds} data")
+    for p in sorted((q.as_posix() for q in Path(BENCH, f"{ds} data").glob("**/*.csv"))):
+        d = pd.read_csv(p).replace([np.inf, -np.inf], np.nan).ffill()
+        rel = Path(p).relative_to(Path(BENCH, f"{ds} data")).as_posix()      # same batch names on every system
         nom = {"XJTU": 2.0, "MIT": 1.1, "HUST": 1.1, "TJU": 2.5 if "Dataset_3" in p else 3.5}[ds]
         group = rel.split("/")[0] if "/" in rel else (rel.split("_")[0] if ds == "XJTU" else "all")
         x = d.iloc[:, :16].to_numpy(float)
