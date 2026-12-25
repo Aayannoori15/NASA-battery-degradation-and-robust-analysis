@@ -81,3 +81,35 @@ def test_recorded_splits_keep_the_test_cell_out():
 def test_test_cell_labels_cannot_affect_training():
     D = nasa.load(); tr, va = ["B0025", "B0029", "B0031"], ["B0028"]; a = hybrid.predict(hybrid.train(D, tr, va, 0, steps=25), D["B0005"])
     D["B0005"] = {**D["B0005"], "soh": D["B0005"]["soh"] * 0 + 9.}; assert np.array_equal(a, hybrid.predict(hybrid.train(D, tr, va, 0, steps=25), D["B0005"]))
+
+
+# --- released files ---------------------------------------------------------------------------------------------------
+@pytest.mark.parametrize("name", ["distilled", "direct"])
+def test_c_code_matches_lightgbm(name, tmp_path):
+    import ctypes, shutil, subprocess
+    import lightgbm as lgb
+    from export_c import boundary_inputs
+    if not shutil.which("gcc"): pytest.skip("gcc not found")
+    c = os.path.join(R, "models", f"student_{name}.c"); so = str(tmp_path / "m.so"); subprocess.run(["gcc", "-O2", "-shared", "-fPIC", c, "-o", so], check=True); f = ctypes.CDLL(so).soh_predict; f.restype = ctypes.c_float; f.argtypes = [ctypes.c_void_p]
+    b = lgb.Booster(model_file=os.path.join(R, "models", f"student_{name}.txt")); D = nasa.load(); X = np.concatenate([student.inputs(d)[d["elig"]] for d in D.values()]).astype(np.float32)
+    for Z in (X, boundary_inputs(b, X, 3000)): assert np.abs(np.array([f(x.ctypes.data) for x in Z]) - b.predict(Z.astype(float))).max() < 1e-5
+
+
+def test_inference_rejects_bad_input():
+    import infer
+    t, v, i, T = charge(); c = [dict(cycle=k, time_s=t, voltage_v=v, current_a=i, temperature_c=T) for k in (1, 2, 3)]
+    assert infer.cell(c, 24)["elig"].sum() == 1
+    with pytest.raises(ValueError, match="at least 3"): infer.cell(c[:2], 24)
+    with pytest.raises(ValueError, match="lacks"): infer.cell([{k: x for k, x in c[0].items() if k != "current_a"}], 24)
+    with pytest.raises(ValueError, match="missing values"): infer.cell([{**c[0], "voltage_v": np.where(t > 100, np.nan, v)}], 24)
+    with pytest.raises(ValueError, match="ambient"): infer.cell(c, None)
+
+
+def test_example_output():
+    import subprocess; subprocess.run([sys.executable, os.path.join(R, "examples", "predict_one_cell.py")], check=True)
+
+
+def test_saved_tables_are_reproduced(tmp_path):
+    import subprocess, pandas as pd
+    subprocess.run([sys.executable, os.path.join(R, "experiments", "analyse_nasa.py"), str(tmp_path)], check=True, capture_output=True); files = list(tmp_path.glob("*.csv")); assert len(files) >= 14
+    for f in files: pd.testing.assert_frame_equal(pd.read_csv(f), pd.read_csv(os.path.join(R, "results", "nasa", f.name)), atol=2e-4, rtol=0)

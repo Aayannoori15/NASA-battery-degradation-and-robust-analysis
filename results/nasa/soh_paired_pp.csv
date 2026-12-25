@@ -1,0 +1,14 @@
+comparison,role,diff,lo,hi,lo_adj,hi_adj,cells_better,cells,core4_diff
+hybrid - lgb_direct,primary,0.3226,-0.2081,0.9346,,,6,15,-0.3874
+lgb_distilled - lgb_direct,primary,0.5127,0.0561,0.9824,,,5,15,0.7499
+lgb_selftrain - lgb_direct,exploratory,0.2361,-0.0989,0.5754,,,6,15,0.4864
+lgb_distilled - lgb_selftrain,exploratory,0.2765,-0.0287,0.5621,,,3,15,0.2635
+lgb_distilled - hybrid,exploratory,0.1901,-0.4116,0.7846,,,7,15,1.1373
+hybrid - huber_charge,exploratory,-0.0175,-0.7841,0.7734,,,8,15,0.0533
+hybrid - ridge_charge,exploratory,-0.1837,-1.2647,0.9405,,,8,15,-0.9119
+lgb_direct - huber_charge,exploratory,-0.3401,-1.1939,0.4509,,,8,15,0.4407
+hybrid:no_bilstm - hybrid,ablation,-0.0391,-0.2343,0.1870,-0.2901,0.2664,10,15,-0.0567
+hybrid:no_cnn - hybrid,ablation,-0.1845,-0.4115,0.0236,-0.4906,0.0759,9,15,-0.3095
+hybrid:no_physics_inputs - hybrid,ablation,0.3187,-0.0125,0.6549,-0.0962,0.7533,6,15,-0.2334
+hybrid:no_physics_loss - hybrid,ablation,-0.1473,-0.3869,0.0636,-0.4739,0.1192,10,15,0.1070
+hybrid:no_transformer - hybrid,ablation,-0.0149,-0.3171,0.2690,-0.4093,0.3470,8,15,0.0460

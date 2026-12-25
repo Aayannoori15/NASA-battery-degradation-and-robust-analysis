@@ -155,3 +155,9 @@ Web and Crossref, 22 December 2026, English only, mostly 2019 onward:
 - Deep teacher to gradient-boosted tree student, cloud–edge
 
 Coverage: IEEE Xplore, Scopus and Web of Science were not searched. Except where marked, papers were read as an automatic summary of their full text, not the text itself, and the summaries of Zhu 2026 and Qiu 2026 stopped before the end of the paper, so check exact numbers before quoting them.
+
+## Update of 26 December 2026
+A further web search looked for the two closest papers and for distillation into boosted trees.
+- The full texts of Wang 2026 and Qin 2026 were still not available. **Read both before submission.**
+- New related work, seen as abstracts only: a dual-stage distillation of liquid neural networks for edge battery prognostics ([Kannan 2026](https://arxiv.org/abs/2601.06227)) and a BiLSTM teacher with a compact student and transfer learning ([Kyrgios 2026](https://sciforum.net/paper/33651), conference abstract).
+- No battery study that distils into LightGBM or similar trees was found. Scopus and IEEE Xplore were not searched.

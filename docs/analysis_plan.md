@@ -37,7 +37,7 @@ The first run was complete and its results seen when a review of the code found 
 2. **RUL training cells.** Early-stopping cells were drawn at random, so the hybrid sometimes trained with few or no RUL labels while the RUL baselines used all of them. RUL now has its own hybrid run in which all other known-life cells are in training. SOH splits are unchanged.
 
 ## Third run (written 26 December 2026, before retraining)
-A second, external review (`docs/review_response.md`) checked commit `2075d29`. All its numerical claims that could be tested were confirmed. The results of the first two runs were known when these decisions were made, so this run is a correction and not an independent confirmation.
+A second review, by a colleague, (`docs/review_response.md`) checked commit `2075d29`. All its numerical claims that could be tested were confirmed. The results of the first two runs were known when these decisions were made, so this run is a correction and not an independent confirmation.
 
 **Corrections**
 1. The physics loss and the recovery rates pair windows by original cycle number (t and t + 20). Missing end points are skipped. Before, 265 of 1,164 pairs spanned more than 20 cycles.

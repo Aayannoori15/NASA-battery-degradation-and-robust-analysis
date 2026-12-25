@@ -1,8 +1,3 @@
-Python 3.13.18
-numpy==2.5.3
-pandas==3.0.5
-scipy==1.18.1
-scikit-learn==1.9.1
-torch==2.16.0
-lightgbm==4.7.0
-matplotlib==3.11.2
+Reported results: Linux x86-64, Python 3.13.18, packages as in requirements.txt, PyTorch on the CPU with one thread.
+C export: gcc 13.3.0 for the host check, Zig 0.17.1 (clang) with -mcpu=cortex_m4 -Os for the flash size.
+Data: NASA copy d496fa5, benchmark cc3cc50 (see docs/data_sources.md).

@@ -1,0 +1,19 @@
+# Changelog
+
+## 26 December 2026: third NASA run and revised paper
+Made after a colleague's review of commit `2075d29`; see `docs/review_response.md`.
+- Physics loss and recovery rates use exact 20-cycle pairs instead of 20 retained rows.
+- Estimates start at the third usable window; one eligibility mask is used for training, validation, pseudo-labels, scoring and calibration.
+- Look-ahead removed from the inputs: reference current, window cut-off, history and the capacity-test current. The version with the test current is kept as a laboratory sensitivity analysis.
+- New experiment: calibration on nine cells never used for fitting.
+- Bootstrap uses one stored set of resamples for all models. Coverage is reported per cell and pooled.
+- C export rounds thresholds to single precision correctly; the directly trained LightGBM is exported too.
+- Added tests, an inference example with input checks, pinned versions, data hashes and all splits.
+- Benchmark code uses portable paths. Its inputs and splits did not change, so it was not rerun.
+- Paper retitled and claims revised. The two earlier runs are kept in `results/nasa/first_run`, `results/nasa/second_run` and `results/predictions/second_run`.
+
+## 24 December 2026: second NASA run
+- Faulty capacity labels in B0033 removed; RUL trained with all known-life cells.
+
+## 24 December 2026: first NASA run
+- Project rebuilt around the hybrid model. The earlier robust-regression project moved to `previous_project/`.

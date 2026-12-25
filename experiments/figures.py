@@ -12,10 +12,10 @@ def letter(a, s, x=-.12): a.text(x, 1.04, s, transform=a.transAxes, fontweight="
 f, a = plt.subplots(figsize=(7.2, 3.5)); f.subplots_adjust(0, 0, 1, 1); a.axis("off"); a.set(xlim=(-1, 101), ylim=(0, 50))
 def box(x, y, w, h, t, c, fc): a.add_patch(plt.Rectangle((x, y), w, h, fc=fc, ec=c, lw=1.2)); a.text(x + w / 2, y + h / 2, t, ha="center", va="center", fontsize=8)
 def arr(x0, y0, x1, y1, c, ls="-"): a.annotate("", (x1, y1), (x0, y0), arrowprops=dict(arrowstyle="-|>", color=c, lw=1.2, ls=ls))
-a.text(0, 47.5, "Cloud: hybrid network", color=BLUE, fontweight="bold"); a.text(0, 14.5, "Vehicle: distilled LightGBM", color=ORANGE, fontweight="bold")
+a.text(0, 47.5, "Cloud (proposed): hybrid network", color=BLUE, fontweight="bold"); a.text(0, 14.5, "Vehicle (proposed): distilled LightGBM", color=ORANGE, fontweight="bold")
 box(0, 34, 19, 10.5, "Charging curves\nV, I, T, dQ/dV\n3,000 s from 3.8 V", BLUE, "#EAF2F9"); box(0, 20, 19, 10.5, "Health indicators\nresistance, charge\ntime, heat stress", GREEN, "#E9F4F0")
-for x, w, t in [(24, 13, "1D-CNN\nper cycle"), (42, 14, "BiLSTM\n32 cycles"), (61, 15, "Transformer\n32 cycles")]: box(x, 34, w, 10.5, t, BLUE, "#EAF2F9")
-box(81, 34, 19, 10.5, "SOH and RUL\nwith intervals", BLUE, "#EAF2F9"); box(42, 20, 34, 8.5, "Physics loss: SOH trend may not rise;\nRUL falls one per cycle", GREEN, "#E9F4F0")
+for x, w, t in [(24, 13, "1D-CNN\nper cycle"), (42, 14, "BiLSTM\n32 windows"), (61, 15, "Transformer\n32 windows")]: box(x, 34, w, 10.5, t, BLUE, "#EAF2F9")
+box(81, 34, 19, 10.5, "SOH and RUL", BLUE, "#EAF2F9"); box(42, 20, 34, 8.5, "Physics loss: penalises rising SOH and\nRUL that does not fall one per cycle", GREEN, "#E9F4F0")
 for x0, x1 in [(19, 24), (37, 42), (56, 61), (76, 81)]: arr(x0, 39.2, x1, 39.2, BLUE)
 a.plot([19, 39.5], [25.2, 25.2], color=GREEN, lw=1.2); arr(39.5, 25.2, 39.5, 38.6, GREEN); arr(68.5, 28.5, 68.5, 34, GREEN)
 box(0, 2, 19, 9.5, "Same health\nindicators", ORANGE, "#FBEFE9"); box(37, 2, 34, 9.5, "LightGBM (C code)", ORANGE, "#FBEFE9"); box(81, 2, 19, 9.5, "SOH", ORANGE, "#FBEFE9")
@@ -26,8 +26,8 @@ m = pd.read_csv(N + "soh_mae_pp.csv").set_index("model"); p = pd.read_csv(N + "s
 f, (a, b) = plt.subplots(1, 2, figsize=(7.2, 4.0), width_ratios=[1.15, 1]); y = np.arange(len(cells))[::-1]
 for (k, n, c, s), o in zip([("hybrid", "Hybrid", BLUE, "o"), ("lgb_direct", "LightGBM, direct", ORANGE, "s"), ("lgb_distilled", "LightGBM, distilled", GREY, "^"), ("previous_huber_discharge", "Previous project (Huber)", "k", "x")], [.24, .08, -.08, -.24]):
     a.plot(m.loc[k, cells].astype(float), y + o, s, color=c, ms=4.5, label=n, mfc="none" if s == "^" else c)
-a.axhline(y[3] - .5, color="#BBBBBB", lw=.8); a.set_yticks(y, cells); a.set_xlabel("SOH error on the unseen cell (pp)"); a.set_xlim(0, 14); a.legend(loc="lower right", bbox_to_anchor=(1.02, .36), handletextpad=.2); letter(a, "a")
-Q = [("hybrid - lgb_direct", "Hybrid"), ("lgb_distilled - lgb_direct", "Distilled"), ("lgb_selftrain - lgb_direct", "Self-trained"), None, ("hybrid:no_cnn - hybrid", "No CNN"), ("hybrid:no_bilstm - hybrid", "No BiLSTM"), ("hybrid:no_transformer - hybrid", "No Transformer"), ("hybrid:no_physics_inputs - hybrid", "No physics inputs"), ("hybrid:no_physics_loss - hybrid", "No physics loss")]
+a.axhline(y[3] - .5, color="#BBBBBB", lw=.8); a.set_yticks(y, cells); a.set_xlabel("SOH error on the unseen cell (pp)"); a.set_xlim(0, np.ceil(np.nanmax(m.loc[["hybrid", "lgb_direct", "lgb_distilled"], cells].to_numpy(float)) + .5)); f.legend(*a.get_legend_handles_labels(), ncol=4, loc="lower center", bbox_to_anchor=(.5, .98), handletextpad=.2); letter(a, "a")
+Q = [("hybrid - lgb_direct", "Hybrid"), ("lgb_distilled - lgb_direct", "Distilled"), ("lgb_selftrain - lgb_direct", "Self-trained"), None, ("hybrid:no_cnn - hybrid", "No CNN"), ("hybrid:no_bilstm - hybrid", "No BiLSTM"), ("hybrid:no_transformer - hybrid", "No Transformer"), ("hybrid:no_physics_inputs - hybrid", "No indicators"), ("hybrid:no_physics_loss - hybrid", "No physics loss")]
 yy = np.arange(len(Q))[::-1]; tk = []
 for v, q in zip(yy, Q):
     if q is None: continue
@@ -35,7 +35,7 @@ for v, q in zip(yy, Q):
 b.set_yticks(*zip(*tk)); b.plot([0, 0], [-.7, 3.9 + .4], color="k", lw=.8); b.plot([0, 0], [5.6, 8.3], color="k", lw=.8); b.set_ylim(-.7, 9.1); b.set_xlabel("Difference in error (pp); left is better"); b.text(-1, 8.6, "Compared with direct LightGBM", color=BLUE, fontsize=8); b.text(-1, 4.6, "Compared with the full hybrid", color=GREEN, fontsize=8); b.set_xlim(-1.05, 2); letter(b, "b", -.42); f.tight_layout(); done(f, "fig2_nasa")
 
 # Fig 3: trajectories and RUL
-A = pd.concat([pd.read_csv(x) for x in sorted(glob.glob(f"{R}/results/predictions/nasa_B*.csv"))]); f = plt.figure(figsize=(7.2, 4.1)); gs = f.add_gridspec(2, 20); ax = [[], []]
+A = pd.concat([pd.read_csv(x) for x in sorted(glob.glob(f"{R}/results/predictions/run3/nasa_B*.csv"))]); f = plt.figure(figsize=(7.2, 4.1)); gs = f.add_gridspec(2, 20); ax = [[], []]
 for i, n in enumerate((4, 5)):
     for j in range(n): ax[i].append(f.add_subplot(gs[i, j * 20 // n:(j + 1) * 20 // n], sharey=ax[i][0] if j else None)); ax[i][j].tick_params(labelleft=j == 0)
 for j, c in enumerate(CORE):

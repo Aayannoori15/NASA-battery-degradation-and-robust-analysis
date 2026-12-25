@@ -1,10 +1,11 @@
-# Versions used for the reported results are in environment.txt
-numpy
-pandas
-scipy
-scikit-learn
-torch
-ziglang        # C export only
-pyelftools     # C export only
-lightgbm
-matplotlib
+# Exact versions behind the reported results (Python 3.13.18)
+numpy==2.5.3
+pandas==3.0.5
+scipy==1.18.1
+scikit-learn==1.9.1
+torch==2.16.0
+lightgbm==4.7.0
+matplotlib==3.11.2
+pytest
+ziglang==0.17.1       # C export only
+pyelftools==0.33      # C export only

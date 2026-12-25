@@ -1,0 +1,6 @@
+comparison,role,diff,lo,hi,cells_better,cells,core4_diff
+lab:hybrid - lab:lgb_direct,sensitivity,0.5685,-0.1571,1.4109,4,15,-0.4090
+lab:lgb_distilled - lab:lgb_direct,sensitivity,0.5618,0.1039,0.9677,3,15,0.3952
+lab:hybrid - hybrid,sensitivity,0.2237,-0.3289,1.0351,8,15,0.0113
+lab:lgb_direct - lgb_direct,sensitivity,-0.0222,-0.0988,0.0530,8,15,0.0328
+lab:lgb_distilled - lgb_distilled,sensitivity,0.0269,-0.2398,0.2680,6,15,-0.3219

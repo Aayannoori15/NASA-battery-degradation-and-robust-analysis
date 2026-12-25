@@ -1,53 +1,78 @@
-"""Tables for the NASA study. python experiments/analyse_nasa.py"""
-import glob, os
+"""Tables for the NASA study. python experiments/analyse_nasa.py [OUTPUT_FOLDER]   (needs all 15 finished cells)
+Errors are averaged over cycles within a cell and seed, then over seeds; the cell is the unit of every interval."""
+import json, os, sys
 import numpy as np, pandas as pd
-H = os.path.dirname(os.path.abspath(__file__)); R = os.path.join(H, "..", "results"); T = f"{R}/nasa"; os.makedirs(T, exist_ok=True); rng = np.random.default_rng(7); NB = 10000
-CORE = ["B0005", "B0006", "B0007", "B0018"]; GAP = 20
-A = pd.concat([pd.read_csv(f) for f in sorted(glob.glob(f"{R}/predictions/nasa_B*.csv"))], ignore_index=True); A["ae"] = 100 * (A.pred - A.soh).abs(); A["re"] = (A.rul_pred - A.rul).abs(); CELLS = sorted(A.cell.unique())
-out = lambda d, n: (d.to_csv(f"{T}/{n}.csv", index=False, float_format="%.4f"), print(f"\n== {n}\n{d.round(2).to_string(index=False)}"))
+H = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(H, "..", "src")); from nasa import CELLS, CORE, RUN
+R = os.path.join(H, "..", "results"); P_ = f"{R}/predictions/{RUN}"; T = sys.argv[1] if len(sys.argv) > 1 else f"{R}/nasa"; os.makedirs(T, exist_ok=True); GAP, NB, SEED = 20, 10000, 7
+man = [json.load(open(f"{P_}/nasa_{c}.json")) for c in CELLS]; assert len({(m["data_sha256"], m["code_sha256"]) for m in man}) == 1, "cells come from different data or code"
+A = pd.concat([pd.read_csv(f"{P_}/nasa_{c}.csv") for c in CELLS], ignore_index=True); A["ae"] = 100 * (A.pred - A.soh).abs(); A["re"] = (A.rul_pred - A.rul).abs()
+IX = np.random.default_rng(SEED).integers(0, len(CELLS), (NB, len(CELLS))).astype(np.uint8); np.savez_compressed(f"{T}/bootstrap_indices.npz", indices=IX, seed=SEED, cells=np.array(CELLS))
+out = lambda d, n: (d.to_csv(f"{T}/{n}.csv", index=False, float_format="%.4f"), print(f"\n== {n}\n{d.round(3).to_string(index=False)}"))
 
 
-def ci(v):
-    v = np.asarray(v, float); b = v[rng.integers(0, len(v), (NB, len(v)))].mean(1); return v.mean(), *np.percentile(b, [2.5, 97.5])
+def ci(v, level=95):
+    """Mean and percentile interval of a value per cell (in CELLS order). Every call uses the same resamples."""
+    v = np.asarray(v, float); assert len(v) == len(CELLS); b = v[IX].mean(1); a = (100 - level) / 2; return v.mean(), *np.percentile(b, [a, 100 - a])
 
 
-# SOH error: mean over cycles, then seeds, then cells
-W = A.dropna(subset=["ae"]).groupby(["model", "cell", "seed"]).ae.mean().groupby(["model", "cell"]).mean().unstack()
-old = pd.read_csv(f"{T}/previous_huber_predictions.csv"); old = (100 * (old.pred - old.soh).abs()).groupby(old.cell).mean()
-M = pd.DataFrame([dict(model=m, mean=ci(v)[0], lo=ci(v)[1], hi=ci(v)[2], median=v.median(), core4=v[CORE].mean(), other11=v.drop(CORE).mean(), worst=v.max(), **v) for m, v in W.iterrows()]).sort_values("mean")
-M = pd.concat([M, pd.DataFrame([dict(model="previous_huber_discharge", core4=old.mean(), **old)])]); out(M, "soh_mae_pp")
-P = []
-for a, b in [("hybrid", "lgb_direct"), ("lgb_distilled", "lgb_direct"), ("lgb_selftrain", "lgb_direct"), ("lgb_distilled", "lgb_selftrain"), ("lgb_distilled", "hybrid"), ("hybrid", "huber_charge"), ("hybrid", "ridge_charge"), ("lgb_distilled", "huber_charge"), ("lgb_distilled", "ridge_charge")] + [(m, "hybrid") for m in W.index if m.startswith("hybrid:")]:
-    d = W.loc[a] - W.loc[b]; m, lo, hi = ci(d); P.append(dict(comparison=f"{a} - {b}", diff=m, lo=lo, hi=hi, cells_better=int((d < 0).sum()), cells=len(d), core4_diff=d[CORE].mean()))
-out(pd.DataFrame(P), "soh_paired_pp")
+# SOH error
+W = A.dropna(subset=["ae"]).groupby(["model", "cell", "seed"]).ae.mean().groupby(["model", "cell"]).mean().unstack()[CELLS]; assert W.dropna(how="all").notna().all().all()
+old = pd.read_csv(f"{R}/nasa/previous_huber_predictions.csv"); old = (100 * (old.pred - old.soh).abs()).groupby(old.cell).mean()
+def table(models):
+    q = []
+    for m in models: a, lo, hi = ci(W.loc[m]); v = W.loc[m]; q.append(dict(model=m, mean=a, lo=lo, hi=hi, median=v.median(), core4=v[CORE].mean(), other11=v.drop(CORE).mean(), worst=v.max(), **v))
+    return pd.DataFrame(q).sort_values("mean")
+veh = [m for m in W.index if not m.startswith("lab:")]; out(pd.concat([table(veh), pd.DataFrame([dict(model="previous_huber_discharge", core4=old.mean(), **old)])]), "soh_mae_pp")
+def pair(a, b, role):
+    d = W.loc[a] - W.loc[b]; m, lo, hi = ci(d); r = dict(comparison=f"{a} - {b}", role=role, diff=m, lo=lo, hi=hi, lo_adj=np.nan, hi_adj=np.nan, cells_better=int((d < 0).sum()), cells=len(d), core4_diff=d[CORE].mean())
+    if role == "ablation": _, r["lo_adj"], r["hi_adj"] = ci(d, 99)      # Bonferroni for five ablations
+    return r
+ab = [m for m in veh if m.startswith("hybrid:")]; assert len(ab) == 5
+out(pd.DataFrame([pair("hybrid", "lgb_direct", "primary"), pair("lgb_distilled", "lgb_direct", "primary")] + [pair(a, b, "exploratory") for a, b in [("lgb_selftrain", "lgb_direct"), ("lgb_distilled", "lgb_selftrain"), ("lgb_distilled", "hybrid"), ("hybrid", "huber_charge"), ("hybrid", "ridge_charge"), ("lgb_direct", "huber_charge")]] + [pair(m, "hybrid", "ablation") for m in ab]), "soh_paired_pp")
 S = A.dropna(subset=["ae"]).groupby(["model", "seed", "cell"]).ae.mean().groupby(["model", "seed"]).mean().unstack(); S["sd"] = S.std(axis=1); out(S.reset_index().rename(columns=str), "soh_by_seed_pp")
+X = W.drop(columns=["B0033", "B0034"]); out(pd.DataFrame([dict(model=m, mean13=X.loc[m].mean()) for m in ("hybrid", "lgb_direct", "lgb_distilled")]), "soh_without_b0033_b0034_pp")
+out(table([m for m in W.index if m.startswith("lab:")]), "laboratory_mae_pp"); out(pd.DataFrame([pair(f"lab:{a}", f"lab:{b}", "sensitivity") for a, b in [("hybrid", "lgb_direct"), ("lgb_distilled", "lgb_direct")]] + [pair(f"lab:{m}", m, "sensitivity") for m in ("hybrid", "lgb_direct", "lgb_distilled")]).drop(columns=["lo_adj", "hi_adj"]), "laboratory_paired_pp")
 
-X = W.drop(columns=["B0033", "B0034"]); out(pd.DataFrame([dict(model=m, mean13=X.loc[m].mean()) for m in ("hybrid", "lgb_direct", "lgb_distilled")]), "soh_without_b0033_b0034_pp")      # added after seeing the results
-
-# Capacity 'healing': rises in consecutive cycles and over GAP cycles, and the largest one-step rise
+# Recovery: rises between consecutive cycles, and by more than 0.5 pp between cycles t and t + GAP. Only exact cycle numbers are compared.
+def rises(c, v):
+    s = pd.Series(np.asarray(v), index=np.asarray(c)).dropna(); d1, dg = s.shift(-1) - s, s.reindex(s.index + GAP).to_numpy() - s.to_numpy(); d1 = d1[np.append(np.diff(s.index) == 1, False)]; dg = dg[np.isfinite(dg)]
+    return dict(one_step=(d1 > 0).mean(), step_pairs=len(d1), rises=(d1 > 0).sum(), trend=(dg > 0.005).mean() if len(dg) else np.nan, trend_pairs=len(dg), max_jump_pp=100 * d1.max())
 r = []
-for (m, c, s), g in A.dropna(subset=["pred"]).groupby(["model", "cell", "seed"]):
-    if m not in ("hybrid", "hybrid:no_physics_loss", "lgb_direct", "lgb_distilled"): continue
-    for k, v in [(m, g.pred.values)] + ([("measured", g.soh.values)] if m == "hybrid" else []): r.append(dict(series=k, cell=c, one_step=np.mean(np.diff(v) > 0), trend=np.mean(v[GAP:] - v[:-GAP] > 0.005) if len(v) > GAP else np.nan, max_jump_pp=100 * np.diff(v).max()))
-Hq = pd.DataFrame(r).groupby(["series", "cell"]).trend.mean().unstack(0).dropna(); print("rising 20-cycle spans, no physics loss minus hybrid:", ci(Hq["hybrid:no_physics_loss"] - Hq["hybrid"]), len(Hq), "cells")
-out(pd.DataFrame(r).groupby("series")[["one_step", "trend", "max_jump_pp"]].mean().reset_index(), "healing")
+for (m, c, s), g in A[A.model.isin(["hybrid", "hybrid:no_physics_loss", "lgb_direct", "lgb_distilled"])].groupby(["model", "cell", "seed"]):
+    r.append(dict(series=m, cell=c, seed=s, **rises(g.cycle, g.pred)))
+    if m == "hybrid" and s == 0: r.append(dict(series="measured", cell=c, seed=s, **rises(g.cycle, g.soh)))
+Q = pd.DataFrame(r); C = Q.groupby(["series", "cell"]).mean(numeric_only=True).drop(columns="seed"); out(C.reset_index(), "recovery_by_cell")
+out(Q.groupby("series").apply(lambda g: pd.Series(dict(one_step=C.loc[g.name].one_step.mean(), one_step_pooled=g.rises.sum() / g.step_pairs.sum(), trend=C.loc[g.name].trend.mean(), max_jump_pp=C.loc[g.name].max_jump_pp.mean(), cells_with_pairs=(C.loc[g.name].trend_pairs > 0).sum(), step_pairs=C.loc[g.name].step_pairs.sum(), trend_pairs=C.loc[g.name].trend_pairs.sum()))).reset_index(), "healing")
+d = (C.loc["hybrid:no_physics_loss"].trend - C.loc["hybrid"].trend)[CELLS]; m, lo, hi = ci(d); out(pd.DataFrame([dict(comparison="share of rising 20-cycle spans, no physics loss - hybrid", diff=m, lo=lo, hi=hi, cells=int(d.notna().sum()))]), "healing_paired")
 
-# SOH intervals, nominal 90%. Conformal: errors on the 14 other held-out cells set the width.
-r = []
-for m, n in [("hybrid", "Hybrid"), ("lgb_distilled", "Distilled LightGBM"), ("lgb_direct", "Direct LightGBM")]:
-    for (c, s), g in A[A.model == m].groupby(["cell", "seed"]):
-        o = A[(A.model == m) & (A.seed == s) & (A.cell != c)]; q = np.sort(o.groupby("cell").ae.quantile(.9)); j = min(int(np.ceil((len(q) + 1) * .9)), len(q)) - 1
-        L = {"conformal, pooled cycles": np.quantile(o.ae, .9), "conformal, by cell": q[j]}
-        if m == "hybrid": L["MC Dropout"] = 164.5 * g.mc_sd.values
-        for k, h in L.items(): r.append(dict(method=f"{n}, {k}", cell=c, seed=s, cov=(g.ae.values <= h).mean(), width=2 * np.mean(h)))
-I = pd.DataFrame(r).groupby(["method", "cell"])[["cov", "width"]].mean(); out(I.groupby("method").agg(coverage=("cov", "mean"), cells_ge90=("cov", lambda v: (v >= .9).mean()), width_pp=("width", "mean")).reset_index(), "soh_intervals")
+
+def cover(q, scale=1):
+    """q: one row per cycle with cell, seed, hit, half. Cell mean weights cells equally; pooled weights cycles equally."""
+    c = q.groupby(["cell", "seed"]).agg(hit=("hit", "mean"), half=("half", "mean")).groupby("cell").mean()
+    return dict(coverage_cell_mean=c.hit.mean(), coverage_pooled=q.hit.mean(), cells_ge90=(c.hit >= .9).mean(), width=2 * scale * c.half.mean(), cells=len(c))
+# SOH intervals from the main run. Exploratory: the errors that set a cell's width come from models that had seen that cell.
+r = []; E = A.dropna(subset=["ae"])
+for m in ("hybrid", "lgb_distilled", "lgb_direct"):
+    g = E[E.model == m]; h1, h2 = [], []
+    for (c, s), q in g.groupby(["cell", "seed"]):
+        o = g[(g.seed == s) & (g.cell != c)]; z = np.sort(o.groupby("cell").ae.quantile(.9)); j = min(int(np.ceil((len(z) + 1) * .9)), len(z)) - 1
+        h1.append(q.assign(half=np.quantile(o.ae, .9))); h2.append(q.assign(half=z[j]))
+    if m == "hybrid": r.append(dict(model=m, method="MC Dropout", **cover(g.assign(half=164.5 * g.mc_sd).assign(hit=lambda d: d.ae <= d.half))))
+    for k, h in [("cross-validated, pooled cycles", h1), ("cross-validated, by cell", h2)]: h = pd.concat(h); r.append(dict(model=m, method=k, **cover(h.assign(hit=h.ae <= h.half))))
+out(pd.DataFrame(r), "soh_intervals")
+# Independent calibration: nine cells never used for fitting set the width for an untouched test cell.
+Z = pd.concat([pd.read_csv(f"{P_}/calibration_{c}.csv") for c in CELLS]); Z["ae"] = 100 * (Z.pred - Z.soh).abs(); r = []
+for m, g in Z.groupby("model"):
+    h, sc = [], []
+    for (c, s), q in g.groupby(["test_cell", "seed"]):
+        z = q[q.role == "calibration"].groupby("cell").ae.quantile(.9); assert len(z) == 9 and c not in z.index; t = q[q.role == "test"]; h.append(t.assign(half=z.max(), hit=t.ae <= z.max())); sc.append(t.ae.quantile(.9) <= z.max())
+    h = pd.concat(h); r.append(dict(model=m, mae_pp=h.groupby(["cell", "seed"]).ae.mean().groupby("cell").mean().mean(), **cover(h), test_scores_within=np.mean(sc), tests=len(sc)))
+out(pd.DataFrame(r), "independent_calibration")
 
 # RUL, cells with a known end of life
 K = A.dropna(subset=["re"]); r = []
-for m, g in K.groupby("model"):
-    v = g.groupby(["cell", "seed"]).re.mean().groupby("cell").mean(); r.append(dict(model=m, mean=v.mean(), within30=(g.re <= 30).groupby(g.cell).mean().mean(), **v))
-out(pd.DataFrame(r).sort_values("mean"), "rul_mae_cycles"); out(K.groupby(["model", "cell", "seed"]).re.mean().unstack().reset_index().rename(columns=str), "rul_by_seed_cycles"); r = []; h = K[K.model == "hybrid_rul"]
-for (c, s), g in h.groupby(["cell", "seed"]):
-    o = h[(h.seed == s) & (h.cell != c)]; w = np.sort(o.groupby("cell").re.quantile(.9))[-1]
-    for k, q in [("MC Dropout", 1.645 * g.rul_mc_sd.values), ("fixed +/-30 cycles", 30.), ("conformal, by cell", w)]: r.append(dict(method=k, cell=c, cov=(g.re.values <= q).mean(), half=np.mean(q)))
-out(pd.DataFrame(r).groupby(["method", "cell"]).mean().groupby("method").mean().reset_index().rename(columns=dict(cov="coverage", half="half_width_cycles")), "rul_intervals")
+for m, g in K.groupby("model"): v = g.groupby(["cell", "seed"]).re.mean().groupby("cell").mean(); r.append(dict(model=m, mean=v.mean(), within30_cell_mean=(g.re <= 30).groupby([g.cell, g.seed]).mean().groupby("cell").mean().mean(), within30_pooled=(g.re <= 30).mean(), **v))
+out(pd.DataFrame(r).sort_values("mean"), "rul_mae_cycles"); out(K.groupby(["model", "cell", "seed"]).re.mean().unstack().reset_index().rename(columns=str), "rul_by_seed_cycles"); h = K[K.model == "hybrid_rul"]; q = []
+for (c, s), g in h.groupby(["cell", "seed"]): q.append(g.assign(half=h[(h.seed == s) & (h.cell != c)].groupby("cell").re.quantile(.9).max()))
+q = pd.concat(q); r = [("MC Dropout", h.assign(half=1.645 * h.rul_mc_sd)), ("tolerance of 30 cycles (not calibrated)", h.assign(half=30.)), ("largest score of the 4 other cells", q)]
+out(pd.DataFrame([dict(method=n, **cover(d.assign(hit=d.re <= d.half))) for n, d in r]).rename(columns=dict(width="width_cycles")), "rul_intervals")

@@ -40,6 +40,5 @@ dqdv_peak_mean10
 dqdv_peak_v_mean10
 cv_charge_ah_mean10
 start_v_mean10
-ambient_c
-test_current_a
+ambient_scaled
 cycle
