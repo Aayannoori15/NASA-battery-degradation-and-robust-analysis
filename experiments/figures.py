@@ -1,11 +1,15 @@
-"""Draw the paper's figures from results/. python experiments/figures.py"""
-import glob, os
+"""Draw the paper's figures. python experiments/figures.py [FIGURES_FOLDER [NASA_TABLES_FOLDER [NASA_PREDICTIONS_FOLDER]]]
+Uses the runs named in src/nasa.py and benchmark/errors.py. Stops if tables and predictions come from different runs.
+Each PNG stores its run in the metadata field "Source"; sources.json lists the same."""
+import json, os, sys
 import numpy as np, pandas as pd, matplotlib; matplotlib.use("Agg"); import matplotlib.pyplot as plt
-R = globals().get("ROOT") or os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."); N = f"{R}/results/nasa/"; B = f"{R}/results/benchmark/tables/"; F = f"{R}/paper/figures/"; os.makedirs(F, exist_ok=True)
+H = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [H, os.path.join(H, "benchmark")]; import nasa_run, errors
+R = os.path.join(H, ".."); d = [f"{R}/paper/figures", f"{R}/results/nasa", nasa_run.FOLDER]; F, N, P = (x + "/" for x in sys.argv[1:4] + d[len(sys.argv) - 1:]); B = f"{R}/results/benchmark/tables/"; os.makedirs(F, exist_ok=True)
+A, REC = nasa_run.load(P); nasa_run.check_tables(N, REC); BREC = errors.check_tables(B); SRC = {}
 plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 9, "axes.labelsize": 9, "axes.titlesize": 9, "legend.fontsize": 8, "xtick.labelsize": 8, "ytick.labelsize": 8,
                      "axes.spines.top": False, "axes.spines.right": False, "axes.titlelocation": "left", "legend.frameon": False, "savefig.dpi": 400, "savefig.bbox": "tight"})
-BLUE, ORANGE, GREY, GREEN = "#0B5FA5", "#C8501E", "#6B6B6B", "#2A8A6A"; FIGS = {}; CORE = ["B0005", "B0006", "B0007", "B0018"]
-def done(f, n): f.savefig(F + n + ".png"); FIGS[n] = f
+BLUE, ORANGE, GREY, GREEN = "#0B5FA5", "#C8501E", "#6B6B6B", "#2A8A6A"; CORE = ["B0005", "B0006", "B0007", "B0018"]
+def done(f, n, src="none (diagram)"): SRC[n] = src; f.savefig(F + n + ".png", metadata={"Source": json.dumps(src)})
 def letter(a, s, x=-.12): a.text(x, 1.04, s, transform=a.transAxes, fontweight="bold", fontsize=10, va="bottom", ha="right")
 
 # Fig 1: the system
@@ -32,10 +36,10 @@ yy = np.arange(len(Q))[::-1]; tk = []
 for v, q in zip(yy, Q):
     if q is None: continue
     r = p.loc[q[0]]; c = BLUE if v > 5.5 else GREEN; b.errorbar(r["diff"], v, xerr=[[r["diff"] - r.lo], [r.hi - r["diff"]]], fmt="o", color=c, ms=4.5, lw=1.3); tk.append((v, q[1]))
-b.set_yticks(*zip(*tk)); b.plot([0, 0], [-.7, 3.9 + .4], color="k", lw=.8); b.plot([0, 0], [5.7, 7.3], color="k", lw=.8); b.set_ylim(-.7, 8.1); b.set_xlabel("Change in SOH error (pp); left is better"); b.text(-1, 7.6, "Compared with direct LightGBM", color=BLUE, fontsize=8); b.text(-1, 4.6, "Compared with the full hybrid", color=GREEN, fontsize=8); b.set_xlim(-1.05, 2); letter(b, "b", -.42); f.tight_layout(); done(f, "fig2_nasa")
+b.set_yticks(*zip(*tk)); b.plot([0, 0], [-.7, 3.9 + .4], color="k", lw=.8); b.plot([0, 0], [5.7, 7.3], color="k", lw=.8); b.set_ylim(-.7, 8.1); b.set_xlabel("Change in SOH error (pp); left is better"); b.text(-1, 7.6, "Compared with direct LightGBM", color=BLUE, fontsize=8); b.text(-1, 4.6, "Compared with the full hybrid", color=GREEN, fontsize=8); b.set_xlim(-1.05, 2); letter(b, "b", -.42); f.tight_layout(); done(f, "fig2_nasa", REC)
 
 # Fig 3: trajectories and RUL
-A = pd.concat([pd.read_csv(x) for x in sorted(glob.glob(f"{R}/results/predictions/run3/nasa_B*.csv"))]); f = plt.figure(figsize=(7.2, 4.1)); gs = f.add_gridspec(2, 20); ax = [[], []]
+f = plt.figure(figsize=(7.2, 4.1)); gs = f.add_gridspec(2, 20); ax = [[], []]
 for i, n in enumerate((4, 5)):
     for j in range(n): ax[i].append(f.add_subplot(gs[i, j * 20 // n:(j + 1) * 20 // n], sharey=ax[i][0] if j else None)); ax[i][j].tick_params(labelleft=j == 0)
 for j, c in enumerate(CORE):
@@ -44,9 +48,9 @@ for j, c in enumerate(CORE):
 for j, c in enumerate(["B0005", "B0006", "B0018", "B0033", "B0034"]):
     g = A[(A.cell == c) & A.rul.notna()].groupby(["model", "cycle"])[["rul", "rul_pred"]].mean(); a = ax[1][j]; h = g.loc["hybrid_rul"]
     a.fill_between(h.index, h.rul - 30, h.rul + 30, color="#DDDDDD", lw=0, label="±30 cycles"); a.plot(h.index, h.rul, color="k", lw=1); a.plot(h.index, h.rul_pred, color=BLUE, lw=1.4); a.plot(h.index, g.loc["rul_lgb"].rul_pred, color=ORANGE, lw=1.1, ls="--"); a.set_title(c); a.set_xlabel("Cycle")
-ax[0][0].set_ylabel("SOH (%)"); ax[1][0].set_ylabel("RUL (cycles)"); h1, l1 = ax[0][0].get_legend_handles_labels(); h2, l2 = ax[1][0].get_legend_handles_labels(); f.legend(h1 + h2, l1 + l2, ncol=4, loc="upper center", bbox_to_anchor=(.5, 1.05)); letter(ax[0][0], "a", -.32); letter(ax[1][0], "b", -.32); f.tight_layout(); done(f, "fig3_trajectories")
+ax[0][0].set_ylabel("SOH (%)"); ax[1][0].set_ylabel("RUL (cycles)"); h1, l1 = ax[0][0].get_legend_handles_labels(); h2, l2 = ax[1][0].get_legend_handles_labels(); f.legend(h1 + h2, l1 + l2, ncol=4, loc="upper center", bbox_to_anchor=(.5, 1.05)); letter(ax[0][0], "a", -.32); letter(ax[1][0], "b", -.32); f.tight_layout(); done(f, "fig3_trajectories", REC)
 
 # Fig 4: benchmark, labelled cells
 s = pd.read_csv(B + "soh_mae_pp.csv").set_index(["setting", "model"])["mean"]; b = pd.read_csv(B + "budget_pp.csv"); b = b[b.scope == "All"].set_index("labelled"); f, a = plt.subplots(figsize=(3.5, 2.7))
 for k, n, c, mk, ls in [("teacher", "Hybrid", BLUE, "o", "-"), ("lgb_direct", "LightGBM, direct", ORANGE, "s", "--"), ("lgb_distilled", "LightGBM, distilled", GREY, "^", ":")]: a.plot(range(4), [s["scarce", k], b.loc[16, k], b.loc[32, k], s["full", k]], mk, ls=ls, color=c, ms=4.5, label=n)
-a.set_xticks(range(4), ["8", "16", "32", "All"]); a.set_xlabel("Labelled cells per dataset"); a.set_ylabel("SOH error on unseen cells (pp)"); a.set_ylim(0, 2); a.legend(loc="lower left"); f.tight_layout(); done(f, "fig4_labels")
+a.set_xticks(range(4), ["8", "16", "32", "All"]); a.set_xlabel("Labelled cells per dataset"); a.set_ylabel("SOH error on unseen cells (pp)"); a.set_ylim(0, 2); a.legend(loc="lower left"); f.tight_layout(); done(f, "fig4_labels", BREC); json.dump(SRC, open(F + "sources.json", "w"), indent=1)

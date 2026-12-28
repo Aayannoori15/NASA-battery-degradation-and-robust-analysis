@@ -1,6 +1,6 @@
 """Checks on cycle gaps, look-ahead, held-out cells and the C export. Run: python -m pytest tests"""
 import glob, json, os, sys
-import numpy as np, pytest, torch
+import numpy as np, pandas as pd, pytest, torch
 R = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."); sys.path.insert(0, os.path.join(R, "src"))
 import nasa, hybrid, student
 
@@ -115,17 +115,57 @@ def test_incomplete_charge_is_skipped_and_reported():
 
 
 # --- statistics -------------------------------------------------------------------------------------------------------
-def test_rul_is_compared_on_matched_runs(tmp_path):
-    import pandas as pd
+def test_rul_is_compared_on_matched_runs():
     sys.path.insert(0, os.path.join(R, "experiments", "benchmark")); import paired_rul as q
     E = pd.DataFrame([dict(setting="scarce", ds="MIT", fold=0, seed=s, cell="a", model=m, rul_ae=v) for s, m, v in [(0, "x", 100.), (1, "x", 10.), (0, "y", np.nan), (1, "y", 20.)]])
     assert len(q.matched(E, "x", "y")) == 1 and q.compare(E, "scarce", "x", "y", ("MIT",))[0]["diff"] == -10      # unmatched means would give +35
-    t, _ = q.main(str(tmp_path)); old = pd.read_csv(os.path.join(R, "results", "benchmark", "tables", "rul_paired_cycles.csv")); pd.testing.assert_frame_equal(t.reset_index(drop=True), old, atol=1e-3, rtol=0)
-    z = t[(t.setting == "scarce") & (t.comparison == "teacher - lgb_direct") & (t.scope == "All")].iloc[0]; assert z.pairs == 508 and z["diff"] == pytest.approx(z.mean_a - z.mean_b, abs=.4)
+
+
+def synthetic_predictions(folder, E):
+    """Prediction files whose errors equal the table E, plus calibration rows that must be ignored."""
+    import errors
+    for (d, s), g in E.groupby(["ds", "seed"]):
+        q = g.assign(role="test", soh=.5, pred=.5 + g.ae_pp / 100, rul=100., pred_rul=100 + g.rul_ae)[["fold", "role", "setting", "model", "cell", "soh", "pred", "rul", "pred_rul"]]; p = f"{folder}/pred_{d}_{s}.csv.gz"
+        pd.concat([q, q, q.assign(role="cal", pred=9., pred_rul=9999.)]).to_csv(p, index=False); errors.stamp(p, errors.__file__)
+
+
+def test_new_benchmark_predictions_refresh_the_paired_table(tmp_path):
+    sys.path.insert(0, os.path.join(R, "experiments", "benchmark")); import errors, paired_rul as q
+    E, _ = errors.load(); T = str(tmp_path / "tables"); old = pd.read_csv(os.path.join(errors.BASE, "tables", "rul_paired_cycles.csv")); top = lambda t: t[(t.setting == "scarce") & (t.comparison == "teacher - lgb_direct") & (t.scope == "All")].iloc[0]
+    synthetic_predictions(tmp_path, E); _, f = errors.export(str(tmp_path)); t, _ = q.main(f, T); pd.testing.assert_frame_equal(t, old, atol=1e-3, rtol=0); assert top(t).pairs == 508 and round(top(t)["diff"], 2) == -27.99
+    n = errors.load(f)[0]; k = errors.KEY; assert n.rul_ae.isna().sum() == E.rul_ae.isna().sum(); pd.testing.assert_frame_equal(n.sort_values(k, ignore_index=True), E[n.columns].sort_values(k, ignore_index=True), atol=2e-4, rtol=0)
+    X = E.copy(); i = X[(X.ds == "HUST") & (X.setting == "scarce") & (X.model == "teacher") & X.rul_ae.notna()].index[0]; X.loc[i, "rul_ae"] += 1000; synthetic_predictions(tmp_path, X)
+    with pytest.raises(ValueError, match="older than the predictions"): q.main(f, T)                       # the old error file is refused
+    _, f = errors.export(str(tmp_path)); assert top(q.main(f, T)[0])["diff"] > top(old)["diff"] + 1          # one changed result moves the contrast
+    synthetic_predictions(tmp_path, E); _, f = errors.export(str(tmp_path)); assert round(top(q.main(f, T)[0])["diff"], 2) == -27.99
+    with pytest.raises(ValueError, match="instead of"): errors.load(f, "another run")
+    with pytest.raises(ValueError, match="instead of"): errors.export(str(tmp_path), "another run")
+
+
+def test_released_paired_table(tmp_path):
+    sys.path.insert(0, os.path.join(R, "experiments", "benchmark")); import errors, paired_rul as q
+    q.main(f"{errors.FOLDER}/{errors.NAME}", str(tmp_path)); a, b = (open(os.path.join(x, "rul_paired_cycles.csv")).read() for x in (tmp_path, f"{errors.BASE}/tables")); assert a == b
+
+
+def test_figures_follow_the_run(tmp_path):
+    import shutil, subprocess, matplotlib.image as im
+    from PIL import Image
+    E = os.path.join(R, "experiments"); run, tab, fig = (str(tmp_path / x) for x in ("other_run", "tables", "figures")); shutil.copytree(os.path.join(R, "results", "predictions", nasa.RUN), run)
+    go = lambda *a: subprocess.run([sys.executable, *a], capture_output=True, text=True); f = os.path.join(run, "nasa_B0005.csv"); t = pd.read_csv(f); t.loc[t.model == "hybrid", "pred"] -= .2; t.to_csv(f, index=False)
+    r = go(f"{E}/figures.py", fig, f"{R}/results/nasa", run); assert r.returncode and "Run analyse_nasa.py again" in r.stderr                # old tables, new predictions
+    assert go(f"{E}/analyse_nasa.py", tab, run).returncode == 0 and go(f"{E}/figures.py", fig, tab, run).returncode == 0 and go(f"{E}/figures.py", fig + "0").returncode == 0
+    for n in ("fig2_nasa", "fig3_trajectories"): a, b = im.imread(f"{fig}/{n}.png"), im.imread(f"{fig}0/{n}.png"); assert a.shape != b.shape or (a != b).any(); assert json.loads(Image.open(f"{fig}/{n}.png").text["Source"])["run"] == "other_run" and json.loads(Image.open(f"{fig}0/{n}.png").text["Source"])["run"] == nasa.RUN
+    assert (im.imread(f"{fig}/fig4_labels.png") == im.imread(f"{fig}0/fig4_labels.png")).all(); os.remove(f); r = go(f"{E}/analyse_nasa.py", tab, run); assert r.returncode and "incomplete run" in r.stderr
+
+
+def test_paper_figures_come_from_the_current_runs():
+    from PIL import Image
+    sys.path.insert(0, os.path.join(R, "experiments", "benchmark")); import errors; g = lambda *p: json.load(open(os.path.join(R, *p))); s = g("paper", "figures", "sources.json"); assert s["fig3_trajectories"] == s["fig2_nasa"] == g("results", "nasa", "run.json") and s["fig2_nasa"]["run"] == nasa.RUN and s["fig4_labels"] == g("results", "benchmark", "tables", "run.json") and s["fig4_labels"]["run"] == errors.RUN
+    for n, v in s.items(): assert json.loads(Image.open(os.path.join(R, "paper", "figures", n + ".png")).text["Source"]) == v
 
 
 def test_recovery_uses_the_same_spans_for_every_series():
-    import pandas as pd; m = pd.read_csv(os.path.join(R, "results", "nasa", "healing_matched.csv")); assert m.trend_pairs.nunique() == 1 and m.trend_pairs[0] == 1115
+    m = pd.read_csv(os.path.join(R, "results", "nasa", "healing_matched.csv")); assert m.trend_pairs.nunique() == 1 and m.trend_pairs[0] == 1115
 
 
 def test_example_output():
@@ -133,6 +173,6 @@ def test_example_output():
 
 
 def test_saved_tables_are_reproduced(tmp_path):
-    import subprocess, pandas as pd
-    subprocess.run([sys.executable, os.path.join(R, "experiments", "analyse_nasa.py"), str(tmp_path)], check=True, capture_output=True); files = list(tmp_path.glob("*.csv")); assert len(files) >= 14
+    import subprocess
+    subprocess.run([sys.executable, os.path.join(R, "experiments", "analyse_nasa.py"), str(tmp_path)], check=True, capture_output=True); files = list(tmp_path.glob("*.csv")); assert json.load(open(tmp_path / "run.json")) == json.load(open(os.path.join(R, "results", "nasa", "run.json"))); assert len(files) >= 14
     for f in files: pd.testing.assert_frame_equal(pd.read_csv(f), pd.read_csv(os.path.join(R, "results", "nasa", f.name)), atol=2e-4, rtol=0)

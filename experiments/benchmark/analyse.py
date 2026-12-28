@@ -1,11 +1,15 @@
-"""Tables for the 387-cell benchmark. python experiments/benchmark/analyse.py"""
-import glob, json, os
+"""Tables for the 387-cell benchmark. python experiments/benchmark/analyse.py [PREDICTIONS_FOLDER TABLES_FOLDER]
+Needs every prediction file of the run named in errors.py. Also writes the error of each run and cell, and the paired RUL tables."""
+import glob, json, os, sys
 import numpy as np, pandas as pd
-from common import DATASETS
-H = os.path.dirname(os.path.abspath(__file__)); R = os.path.join(H, "..", "..", "results", "benchmark"); P = f"{R}/predictions"; T = f"{R}/tables"; os.makedirs(T, exist_ok=True)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import errors, paired_rul
+from errors import DATASETS
+P, T = sys.argv[1:3] if len(sys.argv) > 2 else (errors.FOLDER, f"{errors.BASE}/tables"); os.makedirs(T, exist_ok=True)
 rng = np.random.default_rng(7); NB = 10000
 out = lambda d, n: (d.to_csv(f"{T}/{n}.csv", index=False, float_format="%.4f"), print(f"\n== {n}\n{d.round(3).to_string(index=False)}"))
-main = pd.concat([pd.read_csv(f).assign(ds=d, seed=s) for d in DATASETS for s in range(3) for f in [f"{P}/pred_{d}_{s}.csv.gz"]], ignore_index=True)
+for k in ("budget_{}.csv", "physics_{}.csv", "controls_{}.csv", "pred_{}_0_abl.csv.gz"): errors.check([f"{P}/{k.format(d)}" for d in DATASETS])
+if os.path.exists(f"{T}/run.json"): os.remove(f"{T}/run.json")      # written again when every table is done
+main, ERR = errors.export(P)
 main["ae"] = 100 * (main.pred - main.soh).abs(); main["ape"] = main.ae / main.soh; main["rae"] = (main.pred_rul - main.rul).abs()
 test = main[main.role == "test"]
 cell = test.groupby(["setting", "model", "ds", "cell", "seed"])[["ae", "ape", "rae"]].mean().groupby(["setting", "model", "ds", "cell"]).mean().reset_index()
@@ -41,7 +45,7 @@ def paired(col, dsets, pairs):
 
 
 PAIRS = [("lgb_distilled", "lgb_direct"), ("lgb_selftrain", "lgb_direct"), ("lgb_distilled", "lgb_selftrain"), ("teacher", "lgb_direct"), ("ridge", "lgb_direct"), ("teacher", "ridge")]
-out(paired("ae", DATASETS, PAIRS), "soh_paired_pp")      # RUL pairs need matched runs: see paired_rul.py
+out(paired("ae", DATASETS, PAIRS), "soh_paired_pp")      # RUL pairs need matched runs: last line
 sd = test.groupby(["setting", "model", "ds", "cell", "seed"]).ae.mean().groupby(["setting", "model", "ds", "seed"]).mean().groupby(["setting", "model", "seed"]).mean().unstack(); sd["sd"] = sd.std(axis=1)
 out(sd.reset_index().rename(columns=str), "soh_by_seed_pp")
 # per-seed paired primary contrast
@@ -118,3 +122,4 @@ out(pd.DataFrame(r), "physics_share"); r = []
 for (s, m, d), g in test[test.model.isin(["teacher", "lgb_direct", "lgb_distilled"])].groupby(["setting", "model", "ds"]): r.append(dict(setting=s, model=m, ds=d, rmse=np.sqrt((g.ae ** 2).mean()), p95=g.ae.quantile(.95)))
 out(pd.DataFrame(r).pivot(index=["setting", "model"], columns="ds").pipe(lambda x: x.set_axis([f"{a}_{b}" for a, b in x.columns], axis=1)).reset_index(), "tail_error_pp")
 inf = pd.DataFrame(sum([json.load(open(f)) for f in glob.glob(f"{P}/info_*.json")], [])); out(inf.groupby(["ds", "setting"])[["params", "test", "cal", "val", "fit", "s_val", "s_fit", "s_unl"]].median().reset_index(), "split_sizes")
+paired_rul.main(ERR, T); json.dump(errors.load(ERR)[1], open(f"{T}/run.json", "w"), indent=1)

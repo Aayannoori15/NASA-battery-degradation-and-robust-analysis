@@ -3,9 +3,10 @@ import sys, time, json
 import numpy as np, pandas as pd, torch
 from sklearn.linear_model import RidgeCV
 from common import *
+import errors
 torch.set_num_threads(1)
 ds, seed = sys.argv[1], int(sys.argv[2]); ablate = sys.argv[3:]
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "results", "benchmark", "predictions"); os.makedirs(OUT, exist_ok=True)
+OUT = os.path.dirname(errors.output("x"))
 cells = load_cells(ds); F = folds(cells); rows = []; info = []
 cat = np.concatenate
 
@@ -73,5 +74,5 @@ for k in range(5):
             S["lgb_distilled"][0].save_model(os.path.join(OUT, f"student_{ds}.txt"))
         print(ds, seed, k, setting, round(time.time() - t0, 1), flush=True)
 tag = f"{ds}_{seed}" + ("_abl" if ablate else "")
-pd.concat(rows).to_csv(os.path.join(OUT, f"pred_{tag}.csv.gz"), index=False, float_format="%.6g")
+pd.concat(rows).to_csv(os.path.join(OUT, f"pred_{tag}.csv.gz"), index=False, float_format="%.6g"); errors.stamp(os.path.join(OUT, f"pred_{tag}.csv.gz"), __file__)
 if info: json.dump(info, open(os.path.join(OUT, f"info_{tag}.json"), "w"), default=float)

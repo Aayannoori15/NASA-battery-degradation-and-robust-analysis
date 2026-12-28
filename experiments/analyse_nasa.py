@@ -1,11 +1,13 @@
-"""Tables for the NASA study. python experiments/analyse_nasa.py [OUTPUT_FOLDER]   (needs all 15 finished cells)
+"""Tables for the NASA study. python experiments/analyse_nasa.py [TABLES_FOLDER [PREDICTIONS_FOLDER]]
+Needs all 15 finished cells of the run named in src/nasa.py, and records that run in run.json.
 Errors are averaged over cycles within a cell and seed, then over seeds; the cell is the unit of every interval."""
 import json, os, sys
 import numpy as np, pandas as pd
-H = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(H, "..", "src")); from nasa import CELLS, CORE, RUN
-R = os.path.join(H, "..", "results"); P_ = f"{R}/predictions/{RUN}"; T = sys.argv[1] if len(sys.argv) > 1 else f"{R}/nasa"; os.makedirs(T, exist_ok=True); GAP, NB, SEED = 20, 10000, 7
-man = [json.load(open(f"{P_}/nasa_{c}.json")) for c in CELLS]; assert len({(m["data_sha256"], m["code_sha256"]) for m in man}) == 1, "cells come from different data or code"
-A = pd.concat([pd.read_csv(f"{P_}/nasa_{c}.csv") for c in CELLS], ignore_index=True); A["ae"] = 100 * (A.pred - A.soh).abs(); A["re"] = (A.rul_pred - A.rul).abs()
+H = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [H, os.path.join(H, "..", "src")]; from nasa import CELLS, CORE; import nasa_run
+R = os.path.join(H, "..", "results"); P_ = sys.argv[2] if len(sys.argv) > 2 else nasa_run.FOLDER; T = sys.argv[1] if len(sys.argv) > 1 else f"{R}/nasa"; os.makedirs(T, exist_ok=True); GAP, NB, SEED = 20, 10000, 7
+A, REC = nasa_run.load(P_)
+if os.path.exists(f"{T}/run.json"): os.remove(f"{T}/run.json")      # written again when every table is done
+A["ae"] = 100 * (A.pred - A.soh).abs(); A["re"] = (A.rul_pred - A.rul).abs()
 IX = np.random.default_rng(SEED).integers(0, len(CELLS), (NB, len(CELLS))).astype(np.uint8); np.savez_compressed(f"{T}/bootstrap_indices.npz", indices=IX, seed=SEED, cells=np.array(CELLS))
 out = lambda d, n: (d.to_csv(f"{T}/{n}.csv", index=False, float_format="%.4f"), print(f"\n== {n}\n{d.round(3).to_string(index=False)}"))
 
@@ -86,3 +88,4 @@ out(pd.DataFrame(r).sort_values("mean"), "rul_mae_cycles"); KV = K[K.soh.notna()
 for (c, s), g in h.groupby(["cell", "seed"]): q.append(g.assign(half=h[(h.seed == s) & (h.cell != c)].groupby("cell").re.quantile(.9).max()))
 q = pd.concat(q); r = [("MC Dropout", h.assign(half=1.645 * h.rul_mc_sd)), ("tolerance of 30 cycles (not calibrated)", h.assign(half=30.)), ("largest score of the 4 other cells", q)]
 out(pd.DataFrame([dict(method=n, **cover(d.assign(hit=d.re <= d.half))) for n, d in r]).rename(columns=dict(width="width_cycles")), "rul_intervals")
+json.dump(REC, open(f"{T}/run.json", "w"), indent=1)

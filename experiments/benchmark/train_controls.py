@@ -3,7 +3,8 @@ monotone LightGBM; MLP teacher with and without the physics terms; hybrid teache
 import sys
 import numpy as np, pandas as pd, torch
 from common import *
-torch.set_num_threads(1); ds = sys.argv[1]; cells = load_cells(ds); F = folds(cells); rows = []; cat = np.concatenate
+import errors
+torch.set_num_threads(1); ds = sys.argv[1]; OUT = errors.output(f"controls_{ds}.csv"); cells = load_cells(ds); F = folds(cells); rows = []; cat = np.concatenate
 lab = lambda ix: cat([cells[i]["y"][cells[i]["pts"]] for i in ix])
 for k in range(5):
     for seed in range(3):
@@ -18,4 +19,5 @@ for k in range(5):
         ci = cat([[cells[i]["id"]] * len(cells[i]["pts"]) for i in te])
         for m, p in P.items(): rows.append(pd.DataFrame(dict(cell=ci, ae=100 * np.abs(p - lab(te)))).groupby("cell").ae.mean().reset_index().assign(ds=ds, fold=k, seed=seed, model=m))
     print(ds, k, flush=True)
-pd.concat(rows).to_csv(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "results", "benchmark", "predictions", f"controls_{ds}.csv"), index=False, float_format="%.6g")
+pd.concat(rows).to_csv(OUT, index=False, float_format="%.6g")
+errors.stamp(OUT, __file__)
