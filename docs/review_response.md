@@ -26,5 +26,5 @@ The guide's draft text for Section 4.3 used the second run, where removing the i
 - **Full texts** of Wang 2026 (PINN-LTB), Qin 2026 and the other papers marked "not read in full" in `literature_guide.md` must be read by the authors before submission. A new web search on 26 December found further network-to-network distillation for batteries, but no distillation into boosted trees. Scopus and IEEE Xplore were not searched.
 - **Contributions, funding, competing interests and the AI statement** need the authors' own wording and approval.
 - **Data terms** of the NASA copy should be confirmed.
-- **Default branch:** the README of `main` still describes the old project until `hybrid-model` is merged.
+- **Default branch:** done on 28 December 2026; `hybrid-model` is merged into `main`.
 - **Release tag:** the paper cites commit `cb4bcc3`, which holds the code, results and models. Create a tagged GitHub release, and ideally a Zenodo archive with a DOI, at submission.

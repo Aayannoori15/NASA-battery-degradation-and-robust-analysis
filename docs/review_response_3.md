@@ -16,4 +16,4 @@ Review received 28 December 2026. Every point was checked against the code and f
 The training-code hash of the NASA run covers `src/nasa.py`, `src/hybrid.py`, `src/student.py` and `experiments/run_nasa.py`. None of these changed. The benchmark's cycle-level predictions are not in the repository (no stated licence for the data), so the record of `run1` covers the error file only.
 
 ## Still open for the authors
-Contributions, funding, competing interests and approval of the AI statement; the NASA data terms; reading Wang 2026 and Qin 2026 in full; a Scopus and IEEE Xplore search; merging into `main`; a tagged release that the paper can cite.
+Contributions, funding, competing interests and approval of the AI statement; the NASA data terms; reading Wang 2026 and Qin 2026 in full; a Scopus and IEEE Xplore search; a tagged release that the paper can cite.

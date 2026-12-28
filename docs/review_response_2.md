@@ -20,4 +20,4 @@ Review received 28 December 2026 on commit `2d4e6e3`. All its numbers were recom
 Results that remain in `results/` but are no longer in the text: self-training, ridge regression, cross-validated intervals, resampling by training run, and the table of cells.
 
 ## Still open for the authors
-Contributions, funding, competing interests and approval of the AI statement; reading Wang 2026 and Qin 2026 in full; a Scopus and IEEE Xplore search; the NASA data terms; merging into `main`; a tagged release; measurements on a device.
+Contributions, funding, competing interests and approval of the AI statement; reading Wang 2026 and Qin 2026 in full; a Scopus and IEEE Xplore search; the NASA data terms; a tagged release; measurements on a device.
