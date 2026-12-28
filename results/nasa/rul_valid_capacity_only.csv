@@ -1,0 +1,4 @@
+model,mean,windows_per_seed
+hybrid_rul,15.5886,495
+rul_countdown,16.3441,495
+rul_lgb,12.9533,495

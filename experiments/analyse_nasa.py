@@ -26,6 +26,7 @@ veh = [m for m in W.index if not m.startswith("lab:")]; out(pd.concat([table(veh
 def pair(a, b, role):
     d = W.loc[a] - W.loc[b]; m, lo, hi = ci(d); r = dict(comparison=f"{a} - {b}", role=role, diff=m, lo=lo, hi=hi, lo_adj=np.nan, hi_adj=np.nan, cells_better=int((d < 0).sum()), cells=len(d), core4_diff=d[CORE].mean())
     if role == "ablation": _, r["lo_adj"], r["hi_adj"] = ci(d, 99)      # Bonferroni for five ablations
+    if role == "primary": _, r["lo_adj"], r["hi_adj"] = ci(d, 97.5)     # sensitivity check: Bonferroni for the two primary comparisons
     return r
 ab = [m for m in veh if m.startswith("hybrid:")]; assert len(ab) == 5
 out(pd.DataFrame([pair("hybrid", "lgb_direct", "primary"), pair("lgb_distilled", "lgb_direct", "primary")] + [pair(a, b, "exploratory") for a, b in [("lgb_selftrain", "lgb_direct"), ("lgb_distilled", "lgb_selftrain"), ("lgb_distilled", "hybrid"), ("hybrid", "huber_charge"), ("hybrid", "ridge_charge"), ("lgb_direct", "huber_charge")]] + [pair(m, "hybrid", "ablation") for m in ab]), "soh_paired_pp")
@@ -43,7 +44,16 @@ for (m, c, s), g in A[A.model.isin(["hybrid", "hybrid:no_physics_loss", "lgb_dir
     if m == "hybrid" and s == 0: r.append(dict(series="measured", cell=c, seed=s, **rises(g.cycle, g.soh)))
 Q = pd.DataFrame(r); C = Q.groupby(["series", "cell"]).mean(numeric_only=True).drop(columns="seed"); out(C.reset_index(), "recovery_by_cell")
 out(Q.groupby("series").apply(lambda g: pd.Series(dict(one_step=C.loc[g.name].one_step.mean(), one_step_pooled=g.rises.sum() / g.step_pairs.sum(), trend=C.loc[g.name].trend.mean(), max_jump_pp=C.loc[g.name].max_jump_pp.mean(), cells_with_pairs=(C.loc[g.name].trend_pairs > 0).sum(), step_pairs=C.loc[g.name].step_pairs.sum(), trend_pairs=C.loc[g.name].trend_pairs.sum()))).reset_index(), "healing")
-d = (C.loc["hybrid:no_physics_loss"].trend - C.loc["hybrid"].trend)[CELLS]; m, lo, hi = ci(d); out(pd.DataFrame([dict(comparison="share of rising 20-cycle spans, no physics loss - hybrid", diff=m, lo=lo, hi=hi, cells=int(d.notna().sum()))]), "healing_paired")
+# The same on matched end points: only pairs of cycles whose measured capacities are both valid, for every series.
+r = []
+for (m, c, s), g in A[A.soh.notna() & A.model.isin(["hybrid", "hybrid:no_physics_loss", "lgb_direct", "lgb_distilled"])].groupby(["model", "cell", "seed"]):
+    r.append(dict(series=m, cell=c, **rises(g.cycle, g.pred)))
+    if m == "hybrid" and s == 0: r.append(dict(series="measured", cell=c, **rises(g.cycle, g.soh)))
+M = pd.DataFrame(r).groupby(["series", "cell"]).mean(); assert M.trend_pairs.unstack(0).nunique(axis=1).eq(1).all(), "series use different spans"
+out(M.groupby("series").agg(trend=("trend", "mean"), one_step=("one_step", "mean"), trend_pairs=("trend_pairs", "sum")).reset_index(), "healing_matched"); r = []
+for n, X_ in [("all available spans", C), ("matched spans", M)]:
+    d = (X_.loc["hybrid:no_physics_loss"].trend - X_.loc["hybrid"].trend)[CELLS]; m, lo, hi = ci(d); r.append(dict(comparison="share of rising 20-cycle spans, no physics loss - hybrid", spans=n, diff=m, lo=lo, hi=hi, cells=int(d.notna().sum())))
+out(pd.DataFrame(r), "healing_paired")
 
 
 def cover(q, scale=1):
@@ -66,13 +76,13 @@ for m, g in Z.groupby("model"):
     h, sc = [], []
     for (c, s), q in g.groupby(["test_cell", "seed"]):
         z = q[q.role == "calibration"].groupby("cell").ae.quantile(.9); assert len(z) == 9 and c not in z.index; t = q[q.role == "test"]; h.append(t.assign(half=z.max(), hit=t.ae <= z.max())); sc.append(t.ae.quantile(.9) <= z.max())
-    h = pd.concat(h); r.append(dict(model=m, mae_pp=h.groupby(["cell", "seed"]).ae.mean().groupby("cell").mean().mean(), **cover(h), test_scores_within=np.mean(sc), tests=len(sc)))
+    h = pd.concat(h); r.append(dict(model=m, mae_pp=h.groupby(["cell", "seed"]).ae.mean().groupby("cell").mean().mean(), **cover(h), tests_passed=int(np.sum(sc)), tests=len(sc)))
 out(pd.DataFrame(r), "independent_calibration")
 
 # RUL, cells with a known end of life
 K = A.dropna(subset=["re"]); r = []
 for m, g in K.groupby("model"): v = g.groupby(["cell", "seed"]).re.mean().groupby("cell").mean(); r.append(dict(model=m, mean=v.mean(), within30_cell_mean=(g.re <= 30).groupby([g.cell, g.seed]).mean().groupby("cell").mean().mean(), within30_pooled=(g.re <= 30).mean(), **v))
-out(pd.DataFrame(r).sort_values("mean"), "rul_mae_cycles"); out(K.groupby(["model", "cell", "seed"]).re.mean().unstack().reset_index().rename(columns=str), "rul_by_seed_cycles"); h = K[K.model == "hybrid_rul"]; q = []
+out(pd.DataFrame(r).sort_values("mean"), "rul_mae_cycles"); KV = K[K.soh.notna()]; out(KV.groupby(["model", "cell", "seed"]).re.mean().groupby(["model", "cell"]).mean().groupby("model").mean().rename("mean").reset_index().assign(windows_per_seed=int((KV[KV.model == "hybrid_rul"].seed == 0).sum())), "rul_valid_capacity_only"); out(K.groupby(["model", "cell", "seed"]).re.mean().unstack().reset_index().rename(columns=str), "rul_by_seed_cycles"); h = K[K.model == "hybrid_rul"]; q = []
 for (c, s), g in h.groupby(["cell", "seed"]): q.append(g.assign(half=h[(h.seed == s) & (h.cell != c)].groupby("cell").re.quantile(.9).max()))
 q = pd.concat(q); r = [("MC Dropout", h.assign(half=1.645 * h.rul_mc_sd)), ("tolerance of 30 cycles (not calibrated)", h.assign(half=30.)), ("largest score of the 4 other cells", q)]
 out(pd.DataFrame([dict(method=n, **cover(d.assign(hit=d.re <= d.half))) for n, d in r]).rename(columns=dict(width="width_cycles")), "rul_intervals")

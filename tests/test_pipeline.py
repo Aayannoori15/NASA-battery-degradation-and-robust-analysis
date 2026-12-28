@@ -103,6 +103,29 @@ def test_inference_rejects_bad_input():
     with pytest.raises(ValueError, match="lacks"): infer.cell([{k: x for k, x in c[0].items() if k != "current_a"}], 24)
     with pytest.raises(ValueError, match="missing values"): infer.cell([{**c[0], "voltage_v": np.where(t > 100, np.nan, v)}], 24)
     with pytest.raises(ValueError, match="ambient"): infer.cell(c, None)
+    for bad in (1.5, float("nan"), 0, "3"):
+        with pytest.raises((ValueError, TypeError)): infer.cell([{**c[0], "cycle": bad}, *c[1:]], 24)
+    with pytest.raises(ValueError, match="increase"): infer.cell([c[0], c[1], {**c[2], "cycle": 2}], 24)
+
+
+def test_incomplete_charge_is_skipped_and_reported():
+    import infer
+    t, v, i, T = charge(); f = lambda k, n=None: dict(cycle=k, time_s=t[:n], voltage_v=v[:n], current_a=i[:n], temperature_c=T[:n]); d = infer.cell([f(1), f(2, 100), f(3), f(4)], 24)
+    assert d["skipped"] == [2] and d["cycle"].tolist() == [1, 3, 4] and d["elig"].tolist() == [False, False, True]
+
+
+# --- statistics -------------------------------------------------------------------------------------------------------
+def test_rul_is_compared_on_matched_runs(tmp_path):
+    import pandas as pd
+    sys.path.insert(0, os.path.join(R, "experiments", "benchmark")); import paired_rul as q
+    E = pd.DataFrame([dict(setting="scarce", ds="MIT", fold=0, seed=s, cell="a", model=m, rul_ae=v) for s, m, v in [(0, "x", 100.), (1, "x", 10.), (0, "y", np.nan), (1, "y", 20.)]])
+    assert len(q.matched(E, "x", "y")) == 1 and q.compare(E, "scarce", "x", "y", ("MIT",))[0]["diff"] == -10      # unmatched means would give +35
+    t, _ = q.main(str(tmp_path)); old = pd.read_csv(os.path.join(R, "results", "benchmark", "tables", "rul_paired_cycles.csv")); pd.testing.assert_frame_equal(t.reset_index(drop=True), old, atol=1e-3, rtol=0)
+    z = t[(t.setting == "scarce") & (t.comparison == "teacher - lgb_direct") & (t.scope == "All")].iloc[0]; assert z.pairs == 508 and z["diff"] == pytest.approx(z.mean_a - z.mean_b, abs=.4)
+
+
+def test_recovery_uses_the_same_spans_for_every_series():
+    import pandas as pd; m = pd.read_csv(os.path.join(R, "results", "nasa", "healing_matched.csv")); assert m.trend_pairs.nunique() == 1 and m.trend_pairs[0] == 1115
 
 
 def test_example_output():

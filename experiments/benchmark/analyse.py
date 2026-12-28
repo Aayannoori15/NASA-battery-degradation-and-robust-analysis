@@ -41,7 +41,7 @@ def paired(col, dsets, pairs):
 
 
 PAIRS = [("lgb_distilled", "lgb_direct"), ("lgb_selftrain", "lgb_direct"), ("lgb_distilled", "lgb_selftrain"), ("teacher", "lgb_direct"), ("ridge", "lgb_direct"), ("teacher", "ridge")]
-out(paired("ae", DATASETS, PAIRS), "soh_paired_pp"); out(paired("rae", ["MIT", "HUST"], PAIRS[:4] + [("lgb_direct", "countdown")]), "rul_paired_cycles")
+out(paired("ae", DATASETS, PAIRS), "soh_paired_pp")      # RUL pairs need matched runs: see paired_rul.py
 sd = test.groupby(["setting", "model", "ds", "cell", "seed"]).ae.mean().groupby(["setting", "model", "ds", "seed"]).mean().groupby(["setting", "model", "seed"]).mean().unstack(); sd["sd"] = sd.std(axis=1)
 out(sd.reset_index().rename(columns=str), "soh_by_seed_pp")
 # per-seed paired primary contrast

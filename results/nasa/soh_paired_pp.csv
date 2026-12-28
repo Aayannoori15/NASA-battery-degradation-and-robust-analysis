@@ -1,6 +1,6 @@
 comparison,role,diff,lo,hi,lo_adj,hi_adj,cells_better,cells,core4_diff
-hybrid - lgb_direct,primary,0.3226,-0.2081,0.9346,,,6,15,-0.3874
-lgb_distilled - lgb_direct,primary,0.5127,0.0561,0.9824,,,5,15,0.7499
+hybrid - lgb_direct,primary,0.3226,-0.2081,0.9346,-0.2740,1.0276,6,15,-0.3874
+lgb_distilled - lgb_direct,primary,0.5127,0.0561,0.9824,-0.0036,1.0624,5,15,0.7499
 lgb_selftrain - lgb_direct,exploratory,0.2361,-0.0989,0.5754,,,6,15,0.4864
 lgb_distilled - lgb_selftrain,exploratory,0.2765,-0.0287,0.5621,,,3,15,0.2635
 lgb_distilled - hybrid,exploratory,0.1901,-0.4116,0.7846,,,7,15,1.1373

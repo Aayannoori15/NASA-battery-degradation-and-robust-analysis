@@ -1,0 +1,6 @@
+series,trend,one_step,trend_pairs
+hybrid,0.0379,0.2877,1115.0000
+hybrid:no_physics_loss,0.0640,0.2901,1115.0000
+lgb_direct,0.0471,0.3010,1115.0000
+lgb_distilled,0.0562,0.3014,1115.0000
+measured,0.0414,0.2698,1115.0000
