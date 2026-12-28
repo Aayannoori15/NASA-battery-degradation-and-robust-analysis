@@ -1,5 +1,13 @@
 # Changelog
 
+## 28 December 2026: statistics corrected, paper simplified
+No model was retrained. See `docs/review_response_2.md`.
+- Benchmark RUL models are compared only on matched cells, folds and seeds (`paired_rul.py`). The hybrid's advantage with few labels is 28.0 instead of 28.3 cycles.
+- SOH rises are compared on the same pairs of cycles for every model and the measurements.
+- Added a check of the two main NASA comparisons with an adjustment for two tests, and RUL without cycles whose capacity is faulty.
+- `infer.py` rejects cycle numbers that are not whole and reports skipped charges.
+- Paper rewritten in plainer language with a table of key terms; technical details moved to an appendix.
+
 ## 26 December 2026: third NASA run and revised paper
 Made after a colleague's review of commit `2075d29`; see `docs/review_response.md`.
 - Physics loss and recovery rates use exact 20-cycle pairs instead of 20 retained rows.

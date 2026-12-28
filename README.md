@@ -15,12 +15,12 @@ Mean absolute SOH error on unseen cells, in percentage points (pp).
 | LightGBM, direct | 2.70 | **2.53** | 1.83 | **0.78** |
 | Previous project (Huber, discharge data) | 2.33 | – | – | – |
 
-- **Few labels:** the hybrid and distillation reduce error (387-cell feature benchmark). Not yet shown for raw charging curves.
-- **All cells labelled:** distillation makes LightGBM worse (+0.51 pp on NASA, 95% interval 0.06 to 0.98).
+- **Few labels:** with eight labelled cells per dataset, distillation cuts LightGBM's error by about 15%. Shown on prepared features, not yet on raw charging curves.
+- **All cells labelled:** distillation did not help. On NASA the error rose by 0.51 pp (95% interval 0.06 to 0.98; −0.004 to 1.06 when allowing for two comparisons).
 - **Hybrid against direct LightGBM on NASA:** +0.32 pp, interval −0.21 to 0.93, so the data do not show which is better.
-- **Parts of the hybrid:** no single block had a clear effect on NASA.
-- **RUL** (five NASA cells, exploratory): LightGBM 13.3 cycles, hybrid 16.1, countdown 16.3.
-- **Uncertainty:** 90% dropout intervals covered 39% of cycles in an average cell. Intervals calibrated on untouched cells covered 98% but were 28 pp wide.
+- **Parts of the hybrid:** none had a clear effect on NASA.
+- **RUL:** on five NASA cells, LightGBM 13.3 cycles, hybrid 16.1, countdown 16.3 (exploratory). On the benchmark with few labels the hybrid is better by 28 cycles, all of it from the HUST cells.
+- **Uncertainty:** "90%" dropout ranges covered 39% of cycles. Ranges calibrated on separate cells covered 98% but were 27.5 pp wide.
 
 The NASA study was run three times; [`docs/analysis_plan.md`](docs/analysis_plan.md) records why. Nothing has been run on a microcontroller.
 
@@ -39,7 +39,7 @@ The NASA study was run three times; [`docs/analysis_plan.md`](docs/analysis_plan
 ```
 python examples/predict_one_cell.py
 ```
-Input: time-ordered charges with `cycle, time_s, voltage_v, current_a (charging positive), temperature_c`, and the ambient temperature in °C. At least three usable charges are needed, each with 3,000 s of data after the cell passes 3.8 V. Incomplete input raises an error. The inputs of the C function `soh_predict` are listed in order in `models/student_inputs.txt`.
+Input: time-ordered charges with `cycle, time_s, voltage_v, current_a (charging positive), temperature_c`, and the ambient temperature in °C. At least three usable charges are needed, each with 3,000 s of data after the cell passes 3.8 V. A charge without a full window is skipped with a warning. Malformed input raises an error: missing columns or values, time running backwards, cycle numbers that are not increasing whole numbers, or fewer than three usable charges. The inputs of the C function `soh_predict` are listed in order in `models/student_inputs.txt`.
 
 ## Reproduce
 Python 3.13; the commands work on Linux, macOS and Windows. The C export also needs gcc.
@@ -47,6 +47,7 @@ Python 3.13; the commands work on Linux, macOS and Windows. The C export also ne
 python -m pip install -r requirements.txt
 python -m pytest tests
 python experiments/analyse_nasa.py
+python experiments/benchmark/paired_rul.py
 python experiments/figures.py
 ```
 To retrain the NASA study (about 2.5 hours on one CPU core), set a new `RUN` name in `src/nasa.py`, then:
@@ -68,4 +69,5 @@ python train_budget.py XJTU
 python train_physics.py XJTU
 python train_controls.py XJTU
 python analyse.py
+python paired_rul.py
 ```
