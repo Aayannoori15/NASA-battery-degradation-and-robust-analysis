@@ -59,7 +59,7 @@ out(pd.DataFrame(r), "healing_paired")
 def cover(q, scale=1):
     """q: one row per cycle with cell, seed, hit, half. Cell mean weights cells equally; pooled weights cycles equally."""
     c = q.groupby(["cell", "seed"]).agg(hit=("hit", "mean"), half=("half", "mean")).groupby("cell").mean()
-    return dict(coverage_cell_mean=c.hit.mean(), coverage_pooled=q.hit.mean(), cells_ge90=(c.hit >= .9).mean(), width=2 * scale * c.half.mean(), cells=len(c))
+    return dict(coverage_cell_mean=c.hit.mean(), coverage_pooled=q.hit.mean(), cells_ge90=(c.hit >= .9).mean(), runs_ge90=int((q.groupby(["cell", "seed"]).hit.mean() >= .9).sum()), runs=q.groupby(["cell", "seed"]).ngroups, width=2 * scale * c.half.mean(), cells=len(c))
 # SOH intervals from the main run. Exploratory: the errors that set a cell's width come from models that had seen that cell.
 r = []; E = A.dropna(subset=["ae"])
 for m in ("hybrid", "lgb_distilled", "lgb_direct"):

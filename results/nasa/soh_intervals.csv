@@ -1,8 +1,8 @@
-model,method,coverage_cell_mean,coverage_pooled,cells_ge90,width,cells
-hybrid,MC Dropout,0.3879,0.3621,0.0000,2.9587,15
-hybrid,"cross-validated, pooled cycles",0.9265,0.8545,0.8000,18.3315,15
-hybrid,"cross-validated, by cell",0.9830,0.9663,0.9333,25.4663,15
-lgb_distilled,"cross-validated, pooled cycles",0.9222,0.8630,0.8000,16.0681,15
-lgb_distilled,"cross-validated, by cell",0.9821,0.9714,0.9333,24.7182,15
-lgb_direct,"cross-validated, pooled cycles",0.9226,0.8777,0.6667,13.5568,15
-lgb_direct,"cross-validated, by cell",0.9833,0.9717,1.0000,18.8801,15
+model,method,coverage_cell_mean,coverage_pooled,cells_ge90,runs_ge90,runs,width,cells
+hybrid,MC Dropout,0.3879,0.3621,0.0000,3,45,2.9587,15
+hybrid,"cross-validated, pooled cycles",0.9265,0.8545,0.8000,39,45,18.3315,15
+hybrid,"cross-validated, by cell",0.9830,0.9663,0.9333,42,45,25.4663,15
+lgb_distilled,"cross-validated, pooled cycles",0.9222,0.8630,0.8000,38,45,16.0681,15
+lgb_distilled,"cross-validated, by cell",0.9821,0.9714,0.9333,42,45,24.7182,15
+lgb_direct,"cross-validated, pooled cycles",0.9226,0.8777,0.6667,35,45,13.5568,15
+lgb_direct,"cross-validated, by cell",0.9833,0.9717,1.0000,41,45,18.8801,15

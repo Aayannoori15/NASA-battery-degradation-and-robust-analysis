@@ -1,4 +1,4 @@
-method,coverage_cell_mean,coverage_pooled,cells_ge90,width_cycles,cells
-MC Dropout,0.3431,0.3420,0.0000,19.5020,5
-tolerance of 30 cycles (not calibrated),0.8849,0.8776,0.4000,60.0000,5
-largest score of the 4 other cells,0.9407,0.9321,0.8000,75.4580,5
+method,coverage_cell_mean,coverage_pooled,cells_ge90,runs_ge90,runs,width_cycles,cells
+MC Dropout,0.3431,0.3420,0.0000,0,15,19.5020,5
+tolerance of 30 cycles (not calibrated),0.8849,0.8776,0.4000,7,15,60.0000,5
+largest score of the 4 other cells,0.9407,0.9321,0.8000,12,15,75.4580,5
