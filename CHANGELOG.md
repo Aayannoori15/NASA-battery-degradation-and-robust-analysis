@@ -1,5 +1,11 @@
 # Changelog
 
+## 28 December 2026 (second update): clearer methods, safer reruns
+No model was retrained and no published number changed. See `docs/review_response_3.md`.
+- Paper: which cells a teacher sees, where the inputs come from, how RUL was trained, what counts as a rise in SOH, and what is known about the released models.
+- NASA analysis and figures read one run name, need all 15 cells with matching records, and refuse tables from another run. Figures store their run.
+- Benchmark analysis writes the per-cell errors itself and passes that file to the paired RUL comparison. Stale files are refused. Benchmark predictions moved to `results/benchmark/predictions/run1/`.
+
 ## 28 December 2026: statistics corrected, paper simplified
 No model was retrained. See `docs/review_response_2.md`.
 - Benchmark RUL models are compared only on matched cells, folds and seeds (`paired_rul.py`). The hybrid's advantage with few labels is 28.0 instead of 28.3 cycles.

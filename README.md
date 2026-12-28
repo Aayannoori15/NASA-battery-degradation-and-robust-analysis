@@ -32,7 +32,7 @@ The NASA study was run three times; [`docs/analysis_plan.md`](docs/analysis_plan
 | `examples/` | One-cell example with expected output |
 | `tests/` | Checks on cycle gaps, look-ahead, held-out cells, C export, saved tables and paper numbers |
 | `data/`, `models/`, `results/` | Processed NASA windows, released models, predictions, splits and tables |
-| `paper/`, `docs/` | Manuscript; analysis plan, data sources, literature guide, response to review |
+| `paper/`, `docs/` | Manuscript; analysis plan, data sources, literature guide, responses to reviews |
 | `previous_project/` | Earlier robust-regression model, for comparison only |
 
 ## Use the models on one cell
@@ -55,10 +55,12 @@ To retrain the NASA study (about 2.5 hours on one CPU core), set a new `RUN` nam
 python experiments/run_nasa.py 0 1
 python experiments/analyse_nasa.py
 python experiments/train_final.py
+python experiments/figures.py
 ```
+Analysis and figures read the same `RUN`. They stop if a cell is missing, if data or training code differ from the run's records, or if the tables come from other predictions. Each figure stores its run (`paper/figures/sources.json`).
 `run_nasa.py 0 2` and `run_nasa.py 1 2` in two terminals share the work. Small numerical differences between machines are normal. `data/nasa_charge_windows.npz` is included; to rebuild it, see [`docs/data_sources.md`](docs/data_sources.md) and call `nasa.build("<clone>/cleaned_dataset")`.
 
-Benchmark (about five hours). Run the training lines for each dataset `XJTU`, `TJU`, `MIT`, `HUST`, and the first one for seeds 0, 1 and 2:
+Benchmark (about five hours). First set a new `RUN` name in `experiments/benchmark/errors.py`; the released run is closed. Then run the training lines for each dataset `XJTU`, `TJU`, `MIT`, `HUST`, and the first one for seeds 0, 1 and 2:
 ```
 git clone https://github.com/wang-fujin/PINN4SOH external/PINN4SOH
 git -C external/PINN4SOH checkout cc3cc50
@@ -69,5 +71,7 @@ python train_budget.py XJTU
 python train_physics.py XJTU
 python train_controls.py XJTU
 python analyse.py
-python paired_rul.py
+cd ../..
+python experiments/figures.py
 ```
+`analyse.py` also writes the error of every cell, fold, seed and model, and builds the paired RUL tables from that new file. An error file that does not match the run or its predictions is refused.
